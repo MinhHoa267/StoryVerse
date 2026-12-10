@@ -27,35 +27,45 @@ export default function TrangHome() {
   return <ManHinhHome nguoiDung={nguoiDung} onDangXuat={dangXuat} />;
 }
 
-// ===================== Màn hình Đăng nhập (hiển thị khi chưa có token) =====================
+// ===================== Login screen (shown when there's no token yet) =====================
 function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any) => void }) {
-  const [diDanh, setDinhDanh] = useState(""); // Email hoặc username người dùng nhập
-  const [matKhau, setMatKhau] = useState("");
-  const [ghiNho, setGhiNho] = useState(false); // Tương ứng "rememberMe" bên backend
-  const [loi, setLoi] = useState<string | null>(null); // Thông báo lỗi hiển thị cho người dùng
-  const [dangGui, setDangGui] = useState(false); // Chặn bấm nhiều lần khi đang chờ API
+  const [identifier, setIdentifier] = useState(""); // Email or username entered by the user
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  // Field-level errors shown under each input, instead of the browser's native
+  // HTML5 validation popups (feature #11: those were disabled with noValidate below)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null); // Request/network-level error banner
+  const [submitting, setSubmitting] = useState(false);
 
-  const xuLyDangNhap = async (e: FormEvent) => {
-    e.preventDefault(); // Chặn hành vi submit form mặc định của trình duyệt (tải lại trang)
-    setLoi(null);
-    setDangGui(true);
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault(); // Stop the browser's default form submit (full page reload)
+    setFormError(null);
+
+    const errors: Record<string, string> = {};
+    if (!identifier.trim()) errors.identifier = "Please enter your email or username.";
+    if (!password) errors.password = "Please enter your password.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    setSubmitting(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: diDanh, password: matKhau, rememberMe: ghiNho }),
+        body: JSON.stringify({ identifier, password, rememberMe }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setLoi(data?.error?.message ?? "Đăng nhập thất bại, vui lòng thử lại.");
+        setFormError(data?.error?.message ?? "Login failed, please try again.");
         return;
       }
       localStorage.setItem(KHOA_LUU_TOKEN, data.accessToken);
       onDangNhapThanhCong(data.user);
     } catch {
-      setLoi("Không thể kết nối tới máy chủ. Kiểm tra lại server hoặc đường truyền mạng.");
+      setFormError("Couldn't connect to the server. Check your connection and try again.");
     } finally {
-      setDangGui(false);
+      setSubmitting(false);
     }
   };
 
@@ -77,44 +87,47 @@ function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any
       </div>
 
       <div className="auth-split__form-side">
-        <form className="auth-form" onSubmit={xuLyDangNhap}>
+        {/* noValidate: validation messages are our own, not the browser's default-language popups */}
+        <form className="auth-form" onSubmit={handleLogin} noValidate>
           <h1>Đăng nhập</h1>
           <p className="subtitle">Chào mừng trở lại! Đăng nhập để đọc tiếp truyện của bạn.</p>
 
-          {loi && <div className="error-banner">{loi}</div>}
+          {formError && <div className="error-banner">{formError}</div>}
 
           <div className="field">
-            <label htmlFor="dinhDanh">Email / Tên đăng nhập</label>
+            <label htmlFor="identifier">Email / Tên đăng nhập</label>
             <input
-              id="dinhDanh"
+              id="identifier"
               type="text"
-              value={diDanh}
-              onChange={(e) => setDinhDanh(e.target.value)}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               placeholder="nguyenvana@email.com"
-              required
+              aria-invalid={!!fieldErrors.identifier}
             />
+            {fieldErrors.identifier && <p className="field-error">{fieldErrors.identifier}</p>}
           </div>
           <div className="field">
-            <label htmlFor="matKhau">Mật khẩu</label>
+            <label htmlFor="password">Mật khẩu</label>
             <input
-              id="matKhau"
+              id="password"
               type="password"
-              value={matKhau}
-              onChange={(e) => setMatKhau(e.target.value)}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              required
+              aria-invalid={!!fieldErrors.password}
             />
+            {fieldErrors.password && <p className="field-error">{fieldErrors.password}</p>}
           </div>
           <div className="field-row-between">
             <label className="checkbox-row" style={{ marginBottom: 0 }}>
-              <input type="checkbox" checked={ghiNho} onChange={(e) => setGhiNho(e.target.checked)} />
+              <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
               Ghi nhớ đăng nhập
             </label>
             <span className="link">Quên mật khẩu?</span>
           </div>
 
-          <button type="submit" className="btn btn--primary btn--block" disabled={dangGui}>
-            {dangGui ? "Đang đăng nhập…" : "Đăng nhập"}
+          <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
+            {submitting ? "Đang đăng nhập…" : "Đăng nhập"}
           </button>
 
           <p style={{ textAlign: "center", marginTop: 16, fontSize: 13.5 }}>

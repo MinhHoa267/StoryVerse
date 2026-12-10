@@ -3,13 +3,48 @@
 // Trang Đọc truyện — nội dung chương lấy từ dữ liệu mẫu, cỡ chữ/chế độ nền chạy thật (state).
 import Link from "next/link";
 import { notFound, useParams, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useYeuCauDangNhap } from "@/lib/clientAuth";
 import { timTheoSlug } from "@/lib/mockStories";
 
 const CHE_DO = ["sang", "sepia", "toi"] as const;
 type CheDo = (typeof CHE_DO)[number];
 const NHAN_CHE_DO: Record<CheDo, string> = { sang: "Sáng", sepia: "Sepia", toi: "Tối" };
+
+// Feature #1: remember the reader's font size + theme across reloads.
+// Stored in localStorage (per browser) since these are device-level display
+// preferences, not account data — this keeps it instant with no API round trip.
+const READER_PREFS_KEY = "storyverse:reader-prefs";
+
+interface ReaderPrefs {
+  fontSize: number;
+  theme: CheDo;
+}
+
+function loadReaderPrefs(): ReaderPrefs {
+  const fallback: ReaderPrefs = { fontSize: 18, theme: "sepia" };
+  if (typeof window === "undefined") return fallback; // SSR: no localStorage yet
+  try {
+    const raw = localStorage.getItem(READER_PREFS_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return {
+      fontSize: typeof parsed.fontSize === "number" ? parsed.fontSize : fallback.fontSize,
+      theme: CHE_DO.includes(parsed.theme) ? parsed.theme : fallback.theme,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveReaderPrefs(prefs: ReaderPrefs) {
+  try {
+    localStorage.setItem(READER_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Storage unavailable (private mode, quota, etc.) — not persisting is an
+    // acceptable fallback, not worth surfacing an error to the reader for.
+  }
+}
 
 // useSearchParams() bắt buộc phải nằm trong <Suspense> khi build production (Next.js 16)
 export default function TrangDocTruyenWrapper() {
@@ -27,8 +62,15 @@ function TrangDocTruyen() {
   const truyen = timTheoSlug(params.slug);
   const soChuong = Number(searchParams.get("chuong") ?? 1);
 
-  const [coChu, setCoChu] = useState(18);
-  const [cheDo, setCheDo] = useState<CheDo>("sepia");
+  // Lazy initializer: read saved prefs once on first render (client-only), instead
+  // of always starting at the hardcoded defaults and flashing them before reload.
+  const [coChu, setCoChu] = useState(() => loadReaderPrefs().fontSize);
+  const [cheDo, setCheDo] = useState<CheDo>(() => loadReaderPrefs().theme);
+
+  // Persist on every change so a reload (or closing the tab) keeps the reader's choice
+  useEffect(() => {
+    saveReaderPrefs({ fontSize: coChu, theme: cheDo });
+  }, [coChu, cheDo]);
 
   if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
   if (!truyen) return notFound();

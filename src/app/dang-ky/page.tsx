@@ -1,54 +1,103 @@
 "use client";
 
-// Trang Đăng ký (U-01) — gọi thật API POST /api/auth/register.
+// Register page (U-01) — calls the real POST /api/auth/register endpoint.
+//
+// Feature #11: errors used to rely partly on the browser's native HTML5
+// validation bubbles (triggered by the `required`/`minLength`/`type="email"`
+// attributes before any JS ran). We now disable that with `noValidate` on
+// the <form> and do all validation ourselves, showing errors inline next to
+// each field (plus a top-level banner for request/network-level errors).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { KHOA_LUU_TOKEN } from "@/lib/clientAuth";
 
-export default function TrangDangKy() {
+// Mirrors the server's registerSchema (src/lib/validation.ts) so the user
+// gets the same feedback instantly, without waiting for a round trip.
+function validate(fields: {
+  email: string;
+  username: string;
+  displayName: string;
+  password: string;
+  confirmPassword: string;
+  agreed: boolean;
+}) {
+  const errors: Record<string, string> = {};
+
+  if (!fields.email.trim()) errors.email = "Email is required.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim())) errors.email = "Invalid email address.";
+
+  if (!fields.username.trim()) errors.username = "Username is required.";
+  else if (fields.username.trim().length < 3) errors.username = "Username must be at least 3 characters.";
+  else if (fields.username.trim().length > 30) errors.username = "Username must be at most 30 characters.";
+  else if (!/^[A-Za-z0-9_.]+$/.test(fields.username.trim()))
+    errors.username = "Username may only contain letters, numbers, \"_\" and \".\".";
+
+  if (!fields.displayName.trim()) errors.displayName = "Display name is required.";
+  else if (fields.displayName.trim().length > 50) errors.displayName = "Display name must be at most 50 characters.";
+
+  if (!fields.password) errors.password = "Password is required.";
+  else if (fields.password.length < 8) errors.password = "Password must be at least 8 characters.";
+  else if (!(/[A-Za-z]/.test(fields.password) && /\d/.test(fields.password)))
+    errors.password = "Password must contain both letters and numbers.";
+
+  if (!fields.confirmPassword) errors.confirmPassword = "Please re-enter your password.";
+  else if (fields.confirmPassword !== fields.password) errors.confirmPassword = "Passwords do not match.";
+
+  if (!fields.agreed) errors.agreed = "You must agree to the Community Guidelines to continue.";
+
+  return errors;
+}
+
+export default function RegisterPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [matKhau, setMatKhau] = useState("");
-  const [nhapLaiMatKhau, setNhapLaiMatKhau] = useState("");
-  const [dongY, setDongY] = useState(true);
-  const [loi, setLoi] = useState<string | null>(null);
-  const [dangGui, setDangGui] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [agreed, setAgreed] = useState(true);
 
-  const xuLyDangKy = async (e: FormEvent) => {
+  // Field-level errors (shown right under each input) + a top-level banner for
+  // request/network errors that aren't tied to one specific field.
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleRegister = async (e: FormEvent) => {
     e.preventDefault();
-    setLoi(null);
+    setFormError(null);
 
-    if (matKhau !== nhapLaiMatKhau) {
-      setLoi("Mật khẩu nhập lại không khớp.");
-      return;
-    }
-    if (!dongY) {
-      setLoi("Bạn cần đồng ý Quy tắc cộng đồng để tiếp tục.");
-      return;
-    }
+    const errors = validate({ email, username, displayName, password, confirmPassword, agreed });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return; // Stop here; each field shows its own message
 
-    setDangGui(true);
+    setSubmitting(true);
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, username, displayName, password: matKhau }),
+        body: JSON.stringify({ email, username, displayName, password }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setLoi(data?.error?.message ?? "Đăng ký thất bại, vui lòng thử lại.");
+        // If the server returned per-field validation details, surface those too
+        const details: { field: string; message: string }[] = data?.error?.details ?? [];
+        if (details.length > 0) {
+          const serverErrors: Record<string, string> = {};
+          for (const d of details) serverErrors[d.field] = d.message;
+          setFieldErrors((prev) => ({ ...prev, ...serverErrors }));
+        }
+        setFormError(data?.error?.message ?? "Registration failed, please try again.");
         return;
       }
-      // Đăng ký xong backend tự đăng nhập luôn (trả kèm accessToken) -> lưu token rồi vào trang chủ
+      // Registration automatically logs the user in (the response includes an accessToken)
       localStorage.setItem(KHOA_LUU_TOKEN, data.accessToken);
       router.replace("/");
     } catch {
-      setLoi("Không thể kết nối tới máy chủ. Kiểm tra lại server hoặc đường truyền mạng.");
+      setFormError("Couldn't connect to the server. Check your connection and try again.");
     } finally {
-      setDangGui(false);
+      setSubmitting(false);
     }
   };
 
@@ -70,39 +119,82 @@ export default function TrangDangKy() {
       </div>
 
       <div className="auth-split__form-side">
-        <form className="auth-form" onSubmit={xuLyDangKy}>
+        {/* noValidate: we handle every validation message ourselves instead of
+            letting the browser show its own default-language popups */}
+        <form className="auth-form" onSubmit={handleRegister} noValidate>
           <h1>Tạo tài khoản</h1>
           <p className="subtitle">Đăng ký miễn phí để lưu truyện yêu thích và tham gia cộng đồng.</p>
 
-          {loi && <div className="error-banner">{loi}</div>}
+          {formError && <div className="error-banner">{formError}</div>}
 
           <div className="field">
             <label htmlFor="email">Email</label>
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nguyenvana@email.com" required />
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="nguyenvana@email.com"
+              aria-invalid={!!fieldErrors.email}
+            />
+            {fieldErrors.email && <p className="field-error">{fieldErrors.email}</p>}
           </div>
           <div className="field">
             <label htmlFor="username">Tên đăng nhập</label>
-            <input id="username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="nguyenvana" required minLength={3} maxLength={30} />
+            <input
+              id="username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="nguyenvana"
+              aria-invalid={!!fieldErrors.username}
+            />
+            {fieldErrors.username && <p className="field-error">{fieldErrors.username}</p>}
           </div>
           <div className="field">
             <label htmlFor="displayName">Tên hiển thị</label>
-            <input id="displayName" type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Nguyễn Văn A" required maxLength={50} />
+            <input
+              id="displayName"
+              type="text"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Nguyễn Văn A"
+              aria-invalid={!!fieldErrors.displayName}
+            />
+            {fieldErrors.displayName && <p className="field-error">{fieldErrors.displayName}</p>}
           </div>
           <div className="field">
-            <label htmlFor="matKhau">Mật khẩu</label>
-            <input id="matKhau" type="password" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} placeholder="Tối thiểu 8 ký tự" required minLength={8} />
+            <label htmlFor="password">Mật khẩu</label>
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Tối thiểu 8 ký tự, có chữ và số"
+              aria-invalid={!!fieldErrors.password}
+            />
+            {fieldErrors.password && <p className="field-error">{fieldErrors.password}</p>}
           </div>
           <div className="field">
-            <label htmlFor="nhapLai">Nhập lại mật khẩu</label>
-            <input id="nhapLai" type="password" value={nhapLaiMatKhau} onChange={(e) => setNhapLaiMatKhau(e.target.value)} placeholder="Nhập lại mật khẩu" required />
+            <label htmlFor="confirmPassword">Nhập lại mật khẩu</label>
+            <input
+              id="confirmPassword"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Nhập lại mật khẩu"
+              aria-invalid={!!fieldErrors.confirmPassword}
+            />
+            {fieldErrors.confirmPassword && <p className="field-error">{fieldErrors.confirmPassword}</p>}
           </div>
           <label className="checkbox-row">
-            <input type="checkbox" checked={dongY} onChange={(e) => setDongY(e.target.checked)} />
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             Tôi đồng ý Quy tắc cộng đồng
           </label>
+          {fieldErrors.agreed && <p className="field-error">{fieldErrors.agreed}</p>}
 
-          <button type="submit" className="btn btn--primary btn--block" disabled={dangGui}>
-            {dangGui ? "Đang đăng ký…" : "Đăng ký"}
+          <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
+            {submitting ? "Đang đăng ký…" : "Đăng ký"}
           </button>
 
           <p style={{ textAlign: "center", marginTop: 16, fontSize: 13.5 }}>
