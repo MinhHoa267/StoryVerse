@@ -87,6 +87,104 @@ CREATE TABLE IF NOT EXISTS audio_chapters (
 );
 -- Một cặp (văn bản, giọng đọc) chỉ cần tạo audio 1 lần -> tra theo cặp này để tái sử dụng (cache)
 CREATE UNIQUE INDEX IF NOT EXISTS uq_audio_chapters_hash_voice ON audio_chapters (text_hash, voice);
+
+-- ===================================================================
+-- Tables below were added for the "15 feature requests" batch. Story
+-- content itself still lives in src/lib/mockStories.ts (not a DB table),
+-- so these reference a story by its slug (TEXT) rather than a foreign key.
+-- ===================================================================
+
+-- Feature #10 (library/favorites): which stories a user has bookmarked
+CREATE TABLE IF NOT EXISTS favorites (
+  id         UUID PRIMARY KEY,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  story_slug TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- One user can only favorite a given story once
+CREATE UNIQUE INDEX IF NOT EXISTS uq_favorites_user_story ON favorites (user_id, story_slug);
+
+-- Feature #3 + #6: remembers exactly where a user left off, per story and per
+-- kind (reading vs listening), so it survives reload / re-login / another device.
+-- kind='listen' also stores which voice + the audio playback position so
+-- switching voices (feature #6) can resume at the same spot.
+CREATE TABLE IF NOT EXISTS reading_progress (
+  id               UUID PRIMARY KEY,
+  user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  story_slug       TEXT NOT NULL,
+  kind             TEXT NOT NULL CHECK (kind IN ('read','listen')),
+  chapter_no       INTEGER NOT NULL DEFAULT 1,
+  position_seconds NUMERIC NOT NULL DEFAULT 0,     -- Only meaningful for kind='listen'
+  voice            TEXT,                           -- Last voice used, for kind='listen'
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- One progress row per (user, story, kind) — upserted on every update
+CREATE UNIQUE INDEX IF NOT EXISTS uq_reading_progress_user_story_kind ON reading_progress (user_id, story_slug, kind);
+
+-- Feature #4: likes on a story's detail page (not to be confused with post_likes below)
+CREATE TABLE IF NOT EXISTS story_likes (
+  id         UUID PRIMARY KEY,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  story_slug TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_story_likes_user_story ON story_likes (user_id, story_slug);
+
+-- Feature #4: comments on a story's detail page
+CREATE TABLE IF NOT EXISTS story_comments (
+  id         UUID PRIMARY KEY,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  story_slug TEXT NOT NULL,
+  content    TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_story_comments_story ON story_comments (story_slug, created_at);
+
+-- Feature #12: community feed posts, now backed by a real shared table instead
+-- of per-browser mock state, so every user and the admin see the same feed.
+-- image_url is only populated after the user uploads an image; the whole post
+-- (text + image) stays hidden from the public feed until an admin approves it.
+CREATE TABLE IF NOT EXISTS posts (
+  id         UUID PRIMARY KEY,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  content    TEXT NOT NULL,
+  image_url  TEXT,
+  status     TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('pending','approved','rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_posts_status_created ON posts (status, created_at DESC);
+
+-- Feature #12: comments on a community post
+CREATE TABLE IF NOT EXISTS post_comments (
+  id         UUID PRIMARY KEY,
+  post_id    UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  content    TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_post_comments_post ON post_comments (post_id, created_at);
+
+-- Feature #12: likes on a community post
+CREATE TABLE IF NOT EXISTS post_likes (
+  id         UUID PRIMARY KEY,
+  post_id    UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_post_likes_post_user ON post_likes (post_id, user_id);
+
+-- Feature #10: in-app notifications (e.g. "your post was approved", "X liked
+-- your story"), with per-item delete support
+CREATE TABLE IF NOT EXISTS notifications (
+  id         UUID PRIMARY KEY,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type       TEXT NOT NULL,            -- e.g. 'post_approved' | 'post_rejected' | 'story_comment' | 'story_like'
+  message    TEXT NOT NULL,
+  link       TEXT,                     -- Optional in-app link to navigate to
+  is_read    BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications (user_id, created_at DESC);
 `;
 
 // ----- Cài đặt cho Postgres thật (thư viện pg) -----
@@ -220,7 +318,10 @@ export async function datLaiCoSoDuLieu() {
   // Giữ nguyên kết nối (tạo lại PGlite mỗi test rất chậm), chỉ xóa sạch dữ liệu các bảng (CASCADE xử lý khóa ngoại)
   const db = await layCoSoDuLieu();
   await db.chayNhieuLenh(
-    "TRUNCATE users, sessions, password_reset_tokens, admin_audit_logs, audio_chapters RESTART IDENTITY CASCADE",
+    `TRUNCATE users, sessions, password_reset_tokens, admin_audit_logs, audio_chapters,
+              favorites, reading_progress, story_likes, story_comments,
+              posts, post_comments, post_likes, notifications
+     RESTART IDENTITY CASCADE`,
   );
 }
 

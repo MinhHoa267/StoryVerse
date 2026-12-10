@@ -72,6 +72,39 @@ export const changeStatusSchema = z
   // Quy tắc thêm: khi khóa (locked = true) thì bắt buộc có lý do
   .refine((v) => !v.locked || !!v.reason, { message: "Phải ghi lý do khi khóa tài khoản", path: ["reason"] });
 
+// ===== Schemas added for the "15 feature requests" batch (English: new code) =====
+
+// Reading/listening progress upsert (features #3 and #6)
+export const saveProgressSchema = z.object({
+  kind: z.enum(["read", "listen"]),
+  chapterNo: z.coerce.number().int().min(1),
+  positionSeconds: z.coerce.number().min(0).optional(),
+  voice: z.string().trim().max(50).optional(),
+});
+
+// A story-detail comment (feature #4) or a community-post comment (feature #12)
+export const commentSchema = z.object({
+  content: z.string().trim().min(1, "Comment cannot be empty").max(2000, "Comment is too long"),
+});
+
+// Creating a community post (feature #12)
+export const createPostSchema = z.object({
+  content: z.string().trim().min(1, "Post cannot be empty").max(5000, "Post is too long"),
+  imageUrl: z.string().trim().max(500).optional(),
+});
+
+// Admin approve/reject decision on a pending community post (feature #12)
+export const moderatePostSchema = z.object({
+  status: z.enum(["approved", "rejected"]),
+});
+
+// Kicking off background audio pre-generation for upcoming chapters (feature #8)
+export const pregenerateAudioSchema = z.object({
+  voiceId: z.string().trim().min(1).max(50),
+  afterChapter: z.coerce.number().int().min(1),
+  phase: z.enum(["first", "second"]),
+});
+
 // Khuôn tham số truy vấn danh sách người dùng (?q=&role=&status=&page=&pageSize=)
 export const listUsersQuerySchema = z.object({
   // Từ khóa tìm kiếm
