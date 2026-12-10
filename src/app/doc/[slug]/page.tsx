@@ -1,0 +1,117 @@
+"use client";
+
+// Trang Đọc truyện — nội dung chương lấy từ dữ liệu mẫu, cỡ chữ/chế độ nền chạy thật (state).
+import Link from "next/link";
+import { notFound, useParams, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { timTheoSlug } from "@/lib/mockStories";
+
+const CHE_DO = ["sang", "sepia", "toi"] as const;
+type CheDo = (typeof CHE_DO)[number];
+const NHAN_CHE_DO: Record<CheDo, string> = { sang: "Sáng", sepia: "Sepia", toi: "Tối" };
+
+// useSearchParams() bắt buộc phải nằm trong <Suspense> khi build production (Next.js 16)
+export default function TrangDocTruyenWrapper() {
+  return (
+    <Suspense fallback={<div className="loading-screen">Đang tải…</div>}>
+      <TrangDocTruyen />
+    </Suspense>
+  );
+}
+
+function TrangDocTruyen() {
+  const { dangTai, nguoiDung, sanSang } = useYeuCauDangNhap();
+  const params = useParams<{ slug: string }>();
+  const searchParams = useSearchParams();
+  const truyen = timTheoSlug(params.slug);
+  const soChuong = Number(searchParams.get("chuong") ?? 1);
+
+  const [coChu, setCoChu] = useState(18);
+  const [cheDo, setCheDo] = useState<CheDo>("sepia");
+
+  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (!truyen) return notFound();
+
+  // Ưu tiên nội dung chương thật (cacChuong) nếu truyện có; không có thì dùng văn bản mẫu chung
+  const chuongThat = truyen.cacChuong?.[soChuong - 1];
+  const tieuDeChuong = chuongThat?.tieuDe ?? truyen.tieuDe;
+  const noiDung =
+    chuongThat?.noiDung ??
+    truyen.noiDungChuongDau ??
+    `Đây là nội dung mẫu cho ${truyen.tieuDe} — chương ${soChuong}. Khi dự án có module Truyện thật, đoạn này sẽ được thay bằng nội dung chương lấy từ cơ sở dữ liệu.`;
+  // Chương thật đã có sẵn xuống dòng (\n\n) giữa các đoạn; văn bản mẫu thì tự tách theo dấu chấm câu
+  const doanVan = chuongThat
+    ? noiDung.split("\n\n")
+    : noiDung.split(". ").reduce<string[]>((acc, cau, i, arr) => {
+        const idx = Math.floor(i / 2);
+        acc[idx] = (acc[idx] ? acc[idx] + ". " : "") + cau + (i < arr.length - 1 ? "." : "");
+        return acc;
+      }, []);
+
+  return (
+    <div className={`reader--${cheDo}`} style={{ minHeight: "100vh" }}>
+      <div className="reader-top">
+        <Link href={`/truyen/${truyen.slug}`} className="link" style={{ color: "inherit" }}>
+          ‹ {truyen.tieuDe}
+        </Link>
+        <span className="reader-top__title">Chương {soChuong} / {truyen.soChuong}</span>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn btn--sm">Aa Tùy chỉnh</button>
+          <Link href={`/nghe/${truyen.slug}`} className="btn btn--sm btn--primary">
+            Nghe AI
+          </Link>
+        </div>
+      </div>
+
+      <div className="reader-body">
+        <article className="reader-article" style={{ fontSize: coChu }}>
+          <h2>Chương {soChuong}: {tieuDeChuong}</h2>
+          {doanVan.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+
+          <div className="reader-nav">
+            <Link
+              href={`/doc/${truyen.slug}?chuong=${Math.max(1, soChuong - 1)}`}
+              className="btn btn--outline"
+              aria-disabled={soChuong <= 1}
+            >
+              ‹ Chương trước
+            </Link>
+            {soChuong < truyen.soChuong ? (
+              <Link href={`/doc/${truyen.slug}?chuong=${soChuong + 1}`} className="btn btn--primary">
+                Chương sau ›
+              </Link>
+            ) : (
+              <span className="btn btn--primary" style={{ opacity: 0.5, cursor: "default", pointerEvents: "none" }}>
+                Đã hết chương mới nhất
+              </span>
+            )}
+          </div>
+        </article>
+
+        <aside className="reader-side">
+          <h4>Tùy chỉnh hiển thị</h4>
+          <div className="row-label">Cỡ chữ</div>
+          <div className="font-size-ctrl">
+            <button onClick={() => setCoChu((c) => Math.max(14, c - 2))}>A-</button>
+            <span>{coChu}</span>
+            <button onClick={() => setCoChu((c) => Math.min(28, c + 2))}>A+</button>
+          </div>
+          <div className="row-label">Chế độ</div>
+          <div className="theme-tabs">
+            {CHE_DO.map((c) => (
+              <button key={c} className={cheDo === c ? "active" : ""} onClick={() => setCheDo(c)}>
+                {NHAN_CHE_DO[c]}
+              </button>
+            ))}
+          </div>
+          <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 16 }}>
+            Lưu theo tài khoản ({nguoiDung?.role === "ADMIN" ? "Admin" : "Member"})
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}

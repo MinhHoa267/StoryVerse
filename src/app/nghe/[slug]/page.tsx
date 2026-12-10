@@ -1,0 +1,370 @@
+"use client";
+
+// Trang Nghe truyện bằng giọng AI.
+// ADMIN: tạo/quản lý audio cho từng giọng (hoặc tạo hàng loạt).
+// MEMBER: chỉ chọn giọng đã có sẵn rồi bấm play — không thấy nút tạo nào.
+import Link from "next/link";
+import { notFound, useParams, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { SiteNavbar } from "../../_components/SiteNavbar";
+import { timTheoSlug, chuCaiBia } from "@/lib/mockStories";
+
+const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://localhost:3001";
+
+// Tên hiển thị tiếng Việt <-> voiceId thật của Gemini.
+// ⚠️ Gemini không công bố chính thức giới tính/miền cho từng giọng — đây là gán tạm,
+// hãy tự nghe thử 4 giọng rồi đổi lại voiceId cho khớp nhãn nếu cần.
+const GIONG_DOC = [
+  { id: "Kore", nhan: "Linh", moTa: "Nữ · miền Bắc" },
+  { id: "Puck", nhan: "Minh", moTa: "Nam · miền Bắc" },
+  { id: "Leda", nhan: "Hà", moTa: "Nữ · miền Nam" },
+  { id: "Charon", nhan: "Khoa", moTa: "Nam · miền Nam" },
+];
+
+type TrangThaiGiong = "chua_tao" | "dang_tao" | "ready" | "failed";
+
+interface ThongTinGiong {
+  trangThai: TrangThaiGiong;
+  url?: string;
+  loi?: string;
+}
+
+export default function TrangNgheTruyen() {
+  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap();
+  const params = useParams<{ slug: string }>();
+  const searchParams = useSearchParams();
+  const truyen = timTheoSlug(params.slug);
+  const soChuong = Number(searchParams.get("chuong") ?? "1") || 1;
+
+  const [giongDangChon, setGiongDangChon] = useState(GIONG_DOC[0].id);
+  const [trangThaiGiong, setTrangThaiGiong] = useState<Record<string, ThongTinGiong>>({});
+  const [dangTaoHangLoat, setDangTaoHangLoat] = useState(false);
+  const [hienVanBan, setHienVanBan] = useState(false);
+
+  // Player state
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [dangPhat, setDangPhat] = useState(false);
+  const [thoiGianHienTai, setThoiGianHienTai] = useState(0);
+  const [thoiLuong, setThoiLuong] = useState(0);
+  const [tocDo, setTocDo] = useState(1);
+  const [amLuong, setAmLuong] = useState(1);
+
+  const laAdmin = nguoiDung?.role === "ADMIN";
+
+  const noiDung = useMemo(() => {
+    return (
+      truyen?.cacChuong?.[soChuong - 1]?.noiDung ??
+      truyen?.noiDungChuongDau ??
+      `Đây là đoạn văn mẫu của truyện ${truyen?.tieuDe}, dùng để demo tính năng đọc bằng giọng AI.`
+    );
+  }, [truyen, soChuong]);
+
+  // CHI DOC cache cho ca 4 giong moi khi doi chuong - khong goi AI, an toan cho moi role
+  useEffect(() => {
+    if (!truyen) return;
+    let huy = false;
+    GIONG_DOC.forEach(async (g) => {
+      try {
+        const res = await fetch(`${AUDIO_SERVICE_URL}/audio/check`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: noiDung, voiceId: g.id }),
+        });
+        if (huy) return;
+        if (res.status === 404) {
+          setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { trangThai: "chua_tao" } }));
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data: { url: string } = await res.json();
+        setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { trangThai: "ready", url: data.url } }));
+      } catch {
+        if (!huy) setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { trangThai: "failed", loi: "Không kiểm tra được" } }));
+      }
+    });
+    return () => {
+      huy = true;
+    };
+  }, [noiDung, truyen]);
+
+  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (!truyen) return notFound();
+
+  const giongHienTai = trangThaiGiong[giongDangChon] ?? { trangThai: "chua_tao" as TrangThaiGiong };
+
+  // ADMIN: tao audio that cho 1 giong
+  const taoAudioChoGiong = async (voiceId: string) => {
+    setTrangThaiGiong((prev) => ({ ...prev, [voiceId]: { trangThai: "dang_tao" } }));
+    try {
+      const res = await fetch(`${AUDIO_SERVICE_URL}/audio/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: noiDung, voiceId }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: { url: string } = await res.json();
+      setTrangThaiGiong((prev) => ({ ...prev, [voiceId]: { trangThai: "ready", url: data.url } }));
+    } catch {
+      setTrangThaiGiong((prev) => ({
+        ...prev,
+        [voiceId]: { trangThai: "failed", loi: "Không tạo được audio (kiểm tra audio-service + GEMINI_API_KEY)" },
+      }));
+    }
+  };
+
+  // ADMIN: tao hang loat moi giong con thieu (chua_tao hoac failed)
+  const taoTatCaGiongConThieu = async () => {
+    setDangTaoHangLoat(true);
+    for (const g of GIONG_DOC) {
+      const hienTai = trangThaiGiong[g.id];
+      if (hienTai?.trangThai === "ready") continue;
+      await taoAudioChoGiong(g.id);
+    }
+    setDangTaoHangLoat(false);
+  };
+
+  // Player controls
+  const togglePlay = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (dangPhat) el.pause();
+    else el.play();
+  };
+  const tuaThoiGian = (giay: number) => {
+    const el = audioRef.current;
+    if (!el) return;
+    el.currentTime = Math.max(0, Math.min(thoiLuong, el.currentTime + giay));
+  };
+  const doiTocDo = (v: number) => {
+    setTocDo(v);
+    if (audioRef.current) audioRef.current.playbackRate = v;
+  };
+  const doiAmLuong = (v: number) => {
+    setAmLuong(v);
+    if (audioRef.current) audioRef.current.volume = v;
+  };
+  const dinhDangGiay = (s: number) => {
+    const m = Math.floor(s / 60);
+    const gi = Math.floor(s % 60);
+    return `${m}:${gi.toString().padStart(2, "0")}`;
+  };
+
+  const tienDo = thoiLuong > 0 ? thoiGianHienTai / thoiLuong : 0;
+  const soThanhWaveform = 60;
+
+  const nhanTrangThai = (t: TrangThaiGiong) =>
+    t === "ready" ? "Ready" : t === "failed" ? "Failed" : t === "dang_tao" ? "Processing" : "Chưa tạo";
+  const mauTrangThai = (t: TrangThaiGiong) =>
+    t === "ready" ? "badge--success" : t === "failed" ? "badge--danger" : t === "dang_tao" ? "badge--warning" : "badge--gray";
+
+  const chuongTiep = truyen.soChuong > soChuong ? soChuong + 1 : null;
+
+  return (
+    <div className="page">
+      <SiteNavbar nguoiDung={nguoiDung!} active="truyen" onDangXuat={dangXuat} />
+      <main className="container">
+        <h1 className="section-title">Nghe truyện bằng giọng AI</h1>
+
+        <div className="listen-layout">
+          <div className="player-card">
+            <div className="player-head">
+              <div className="cover-chip" style={{ background: truyen.mauNen }}>
+                {chuCaiBia(truyen.tieuDe)}
+              </div>
+              <div>
+                <h3>{truyen.tieuDe}</h3>
+                <p>Chương {soChuong} {truyen.cacChuong?.[soChuong - 1]?.tieuDe ? `: ${truyen.cacChuong[soChuong - 1].tieuDe}` : ""}</p>
+                <span className="badge badge--purple">
+                  Giọng {GIONG_DOC.find((g) => g.id === giongDangChon)?.nhan} · {GIONG_DOC.find((g) => g.id === giongDangChon)?.moTa}
+                </span>{" "}
+                <span className={`badge ${mauTrangThai(giongHienTai.trangThai)}`}>
+                  {giongHienTai.trangThai === "ready" ? "Audio sẵn sàng" : nhanTrangThai(giongHienTai.trangThai)}
+                </span>
+              </div>
+            </div>
+
+            {giongHienTai.trangThai === "failed" && (
+              <div className="error-banner">{giongHienTai.loi ?? "Tạo audio thất bại."}</div>
+            )}
+
+            {giongHienTai.url && (
+              <audio
+                ref={audioRef}
+                src={giongHienTai.url}
+                onPlay={() => setDangPhat(true)}
+                onPause={() => setDangPhat(false)}
+                onTimeUpdate={(e) => setThoiGianHienTai(e.currentTarget.currentTime)}
+                onLoadedMetadata={(e) => setThoiLuong(e.currentTarget.duration)}
+                style={{ display: "none" }}
+              />
+            )}
+
+            {/* Waveform + thanh tua */}
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 36, marginBottom: 8, opacity: giongHienTai.url ? 1 : 0.3 }}>
+              {Array.from({ length: soThanhWaveform }, (_, i) => {
+                const chieuCao = 8 + ((i * 37) % 28); // mau gia lap, on dinh theo index
+                const daQua = i / soThanhWaveform <= tienDo;
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      width: 3,
+                      height: chieuCao,
+                      borderRadius: 2,
+                      background: daQua ? "var(--primary, #4f46e5)" : "#d9d9e3",
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={thoiLuong || 0}
+              step={0.1}
+              value={thoiGianHienTai}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (audioRef.current) audioRef.current.currentTime = v;
+                setThoiGianHienTai(v);
+              }}
+              disabled={!giongHienTai.url}
+              style={{ width: "100%", marginBottom: 4 }}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginBottom: 12 }}>
+              <span>{dinhDangGiay(thoiGianHienTai)}</span>
+              <span>{dinhDangGiay(thoiLuong)}</span>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+              <button className="btn btn--sm" onClick={() => tuaThoiGian(-15)} disabled={!giongHienTai.url}>
+                −15s
+              </button>
+              <button
+                className="btn btn--primary"
+                style={{ width: 56, height: 56, borderRadius: "50%", fontSize: 20 }}
+                onClick={togglePlay}
+                disabled={!giongHienTai.url}
+              >
+                {dangPhat ? "⏸" : "▶"}
+              </button>
+              <button className="btn btn--sm" onClick={() => tuaThoiGian(15)} disabled={!giongHienTai.url}>
+                +15s
+              </button>
+              <select
+                value={tocDo}
+                onChange={(e) => doiTocDo(Number(e.target.value))}
+                disabled={!giongHienTai.url}
+                className="btn btn--sm"
+              >
+                {[0.75, 1, 1.25, 1.5, 2].map((v) => (
+                  <option key={v} value={v}>{v}x</option>
+                ))}
+              </select>
+              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Âm lượng</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={amLuong}
+                onChange={(e) => doiAmLuong(Number(e.target.value))}
+                disabled={!giongHienTai.url}
+                style={{ width: 80 }}
+              />
+            </div>
+
+            {!giongHienTai.url && (
+              <p style={{ color: "var(--text-muted)", fontSize: 13.5, marginBottom: 16 }}>
+                {laAdmin
+                  ? 'Giọng này chưa có audio — bấm "Tạo audio" bên phải.'
+                  : "Giọng này chưa có audio sẵn, vui lòng chọn giọng khác hoặc quay lại sau."}
+              </p>
+            )}
+
+            <button className="link" onClick={() => setHienVanBan((v) => !v)} style={{ fontSize: 13 }}>
+              {hienVanBan ? "▾" : "▸"} Đọc bằng văn bản
+            </button>
+            {hienVanBan && <p style={{ fontSize: 13.5, lineHeight: 1.7, marginTop: 10 }}>{noiDung}</p>}
+
+            {chuongTiep && (
+              <p style={{ marginTop: 16 }}>
+                <Link href={`/nghe/${truyen.slug}?chuong=${chuongTiep}`} className="link">
+                  Hết chương → nghe tiếp Chương {chuongTiep} ›
+                </Link>
+              </p>
+            )}
+          </div>
+
+          <div className="voice-card">
+            <h4 style={{ margin: "0 0 14px", fontSize: 14 }}>Chọn giọng đọc</h4>
+            {GIONG_DOC.map((g) => {
+              const tt = trangThaiGiong[g.id]?.trangThai ?? "chua_tao";
+              const coTheChon = laAdmin || tt === "ready"; // member chi chon duoc giong da san sang
+              return (
+                <div
+                  className="voice-option"
+                  key={g.id}
+                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, opacity: coTheChon ? 1 : 0.5 }}
+                >
+                  <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      type="radio"
+                      name="giong"
+                      checked={giongDangChon === g.id}
+                      onChange={() => coTheChon && setGiongDangChon(g.id)}
+                      disabled={!coTheChon}
+                    />
+                    {g.nhan} – {g.moTa}
+                  </label>
+                  {laAdmin ? (
+                    <button
+                      className="btn btn--sm"
+                      onClick={() => taoAudioChoGiong(g.id)}
+                      disabled={tt === "dang_tao" || dangTaoHangLoat}
+                    >
+                      {tt === "dang_tao" ? "…" : tt === "ready" ? "Tạo lại" : "Tạo"}
+                    </button>
+                  ) : (
+                    <span className={`badge ${mauTrangThai(tt)}`} style={{ fontSize: 11 }}>
+                      {nhanTrangThai(tt)}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+
+            {laAdmin && (
+              <button
+                className="btn btn--primary btn--block"
+                style={{ marginTop: 10 }}
+                onClick={taoTatCaGiongConThieu}
+                disabled={dangTaoHangLoat}
+              >
+                {dangTaoHangLoat ? "Đang tạo tất cả giọng…" : "Tạo tất cả giọng còn thiếu"}
+              </button>
+            )}
+
+            <h4 style={{ margin: "20px 0 10px", fontSize: 14 }}>Trạng thái tạo audio</h4>
+            {GIONG_DOC.map((g) => {
+              const tt = trangThaiGiong[g.id]?.trangThai ?? "chua_tao";
+              return (
+                <div key={g.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 6 }}>
+                  <span>{g.nhan}</span>
+                  <span className={`badge ${mauTrangThai(tt)}`}>{nhanTrangThai(tt)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <p style={{ marginTop: 24 }}>
+          <Link href={`/truyen/${truyen.slug}`} className="link">
+            ‹ Quay lại trang truyện
+          </Link>
+        </p>
+      </main>
+    </div>
+  );
+}

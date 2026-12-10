@@ -1,0 +1,19 @@
+// Layout gốc (root layout) — bắt buộc phải có trong Next.js App Router.
+// Mọi trang trong src/app đều được bọc bởi layout này.
+import type { Metadata } from "next";
+import "./globals.css"; // Nạp CSS toàn cục (biến màu, reset, v.v.)
+
+// Thông tin hiển thị trên tab trình duyệt
+export const metadata: Metadata = {
+  title: "Truyện AI — Đọc truyện cùng giọng đọc AI",
+  description: "Nền tảng đọc truyện có giọng đọc AI, đăng ký/đăng nhập và phân quyền USER/ADMIN",
+};
+
+// children là nội dung của từng trang (page.tsx) được truyền vào đây
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="vi">
+      <body>{children}</body>
+    </html>
+  );
+}
