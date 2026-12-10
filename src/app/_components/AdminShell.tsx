@@ -17,6 +17,7 @@ const NHOM_MENU = [
       { key: "chuong", href: "/admin/chuong", nhan: "Chương" },
       { key: "the-loai", href: "/admin/the-loai", nhan: "Thể loại" },
       { key: "audio", href: "/admin/audio", nhan: "Audio AI" },
+      { key: "cong-dong", href: "/admin/cong-dong", nhan: "Duyệt cộng đồng" },
     ],
   },
   {

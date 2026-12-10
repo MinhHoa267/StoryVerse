@@ -149,8 +149,23 @@ input, select, textarea { font-family: inherit; }
   border-radius: 999px; padding: 7px 14px; font-size: 13px; color: var(--text-faint); min-width: 180px;
 }
 .navbar__user { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
-.navbar__bell { position: relative; font-size: 18px; color: var(--text-muted); cursor: pointer; }
+.navbar__bell { position: relative; font-size: 18px; color: var(--text-muted); cursor: pointer; background: none; border: none; padding: 4px; }
 .navbar__bell .dot { position: absolute; top: -4px; right: -6px; background: var(--danger-text); color: #fff; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 5px; }
+
+/* Feature #10: notification bell dropdown */
+.notif-wrap { position: relative; }
+.notif-dropdown {
+  position: absolute; top: calc(100% + 10px); right: 0; width: 320px; max-height: 380px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  z-index: 30; padding: 8px 0;
+}
+.notif-dropdown__empty { padding: 20px 16px; text-align: center; color: var(--text-muted); font-size: 13px; }
+.notif-item { display: flex; gap: 8px; align-items: flex-start; padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--border); }
+.notif-item:last-child { border-bottom: none; }
+.notif-item__body { flex: 1; color: var(--text); }
+.notif-item__time { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+.notif-item__delete { background: none; border: none; cursor: pointer; color: var(--text-faint); font-size: 14px; line-height: 1; padding: 2px 4px; }
+.notif-item__delete:hover { color: var(--danger-text); }
 .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary-light); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
 .role-badge { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; }
 .role-badge--admin { background: var(--purple-bg); color: var(--purple-text); }
