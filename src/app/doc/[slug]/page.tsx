@@ -2,10 +2,15 @@
 
 // Trang Đọc truyện — nội dung chương lấy từ dữ liệu mẫu, cỡ chữ/chế độ nền chạy thật (state).
 import Link from "next/link";
-import { notFound, useParams, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { notFound, useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
 import { timTheoSlug } from "@/lib/mockStories";
+
+function authHeaders(): HeadersInit {
+  const token = layToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 const CHE_DO = ["sang", "sepia", "toi"] as const;
 type CheDo = (typeof CHE_DO)[number];
@@ -57,10 +62,14 @@ export default function TrangDocTruyenWrapper() {
 
 function TrangDocTruyen() {
   const { dangTai, nguoiDung, sanSang } = useYeuCauDangNhap();
+  const router = useRouter();
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const truyen = timTheoSlug(params.slug);
+  const coThamSoChuong = searchParams.has("chuong");
   const soChuong = Number(searchParams.get("chuong") ?? 1);
+  // Feature #3: avoid redirecting to saved progress more than once per visit
+  const triedRestoreRef = useRef(false);
 
   // Lazy initializer: read saved prefs once on first render (client-only), instead
   // of always starting at the hardcoded defaults and flashing them before reload.
@@ -71,6 +80,43 @@ function TrangDocTruyen() {
   useEffect(() => {
     saveReaderPrefs({ fontSize: coChu, theme: cheDo });
   }, [coChu, cheDo]);
+
+  // Feature #3: resume reading where the user left off, even after reload or
+  // re-login on another device. If the URL has no explicit ?chuong=, jump to
+  // the last saved chapter; otherwise just record the new chapter as current.
+  useEffect(() => {
+    if (!truyen || !sanSang) return;
+    const saveProgress = () => {
+      fetch(`/api/stories/${truyen.slug}/progress`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ kind: "read", chapterNo: soChuong }),
+      }).catch(() => {});
+    };
+
+    if (!triedRestoreRef.current) {
+      triedRestoreRef.current = true;
+      (async () => {
+        try {
+          const res = await fetch(`/api/stories/${truyen.slug}/progress?kind=read`, { headers: authHeaders() });
+          if (res.ok) {
+            const data: { progress: { chapterNo: number } | null } = await res.json();
+            if (data.progress && !coThamSoChuong && data.progress.chapterNo !== soChuong) {
+              router.replace(`/doc/${truyen.slug}?chuong=${data.progress.chapterNo}`);
+              return; // The redirect triggers this effect again for the restored chapter
+            }
+          }
+        } catch {
+          // Best-effort — no saved progress just means starting from chapter 1
+        } finally {
+          saveProgress(); // Record the chapter actually shown (restored or default)
+        }
+      })();
+      return;
+    }
+    // Save progress whenever the chapter being viewed changes afterwards
+    saveProgress();
+  }, [truyen, sanSang, soChuong, coThamSoChuong, router]);
 
   if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
   if (!truyen) return notFound();

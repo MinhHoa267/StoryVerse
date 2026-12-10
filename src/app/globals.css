@@ -118,6 +118,9 @@ input, select, textarea { font-family: inherit; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--primary-light); outline-offset: 1px; border-color: var(--primary); }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--danger-text); }
 .field-error { color: var(--danger-text); font-size: 12.5px; margin: 6px 0 0; }
+
+/* Feature #7: spin animation for the shared <Spinner> loading indicator */
+@keyframes spin { to { transform: rotate(360deg); } }
 .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
 .field-row-between { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; font-size: 13px; }
 .error-banner {

@@ -3,11 +3,23 @@
 // Trang Nghe truyện bằng giọng AI.
 // ADMIN: tạo/quản lý audio cho từng giọng (hoặc tạo hàng loạt).
 // MEMBER: chỉ chọn giọng đã có sẵn rồi bấm play — không thấy nút tạo nào.
+//
+// Added in this pass:
+//   - Feature #3/#6: listening progress (chapter + position + last voice) is
+//     saved to the server and restored on reload/re-login/another device;
+//     switching voice mid-listen keeps the current playback position instead
+//     of restarting from 0.
+//   - Feature #7: loading spinners on admin generate actions.
+//   - Feature #8: after generating a chapter, silently queue the next
+//     chapters' audio in the background (first half immediately, second half
+//     once the listener is ~80% through the current chapter).
+//   - Feature #9: a "back chapter" link next to the existing "next chapter" one.
 import Link from "next/link";
-import { notFound, useParams, useSearchParams } from "next/navigation";
+import { notFound, useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
+import { Spinner } from "../../_components/Spinner";
 import { timTheoSlug, chuCaiBia } from "@/lib/mockStories";
 
 const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://localhost:3001";
@@ -30,11 +42,18 @@ interface ThongTinGiong {
   loi?: string;
 }
 
+function authHeaders(): HeadersInit {
+  const token = layToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export default function TrangNgheTruyen() {
   const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap();
+  const router = useRouter();
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const truyen = timTheoSlug(params.slug);
+  const coThamSoChuong = searchParams.has("chuong");
   const soChuong = Number(searchParams.get("chuong") ?? "1") || 1;
 
   const [giongDangChon, setGiongDangChon] = useState(GIONG_DOC[0].id);
@@ -50,6 +69,15 @@ export default function TrangNgheTruyen() {
   const [tocDo, setTocDo] = useState(1);
   const [amLuong, setAmLuong] = useState(1);
 
+  // Feature #6: when switching voice mid-listen, remember where we were so we
+  // can resume at the same spot once the new voice's audio has loaded.
+  const pendingSeekRef = useRef<number | null>(null);
+  const wasPlayingRef = useRef(false);
+  // Feature #8: only fire the "second half" pre-generation once per chapter per visit
+  const secondHalfTriggeredRef = useRef<Set<number>>(new Set());
+  // Feature #3: avoid redirecting to saved progress more than once
+  const triedRestoreRef = useRef(false);
+
   const laAdmin = nguoiDung?.role === "ADMIN";
 
   const noiDung = useMemo(() => {
@@ -59,6 +87,34 @@ export default function TrangNgheTruyen() {
       `Đây là đoạn văn mẫu của truyện ${truyen?.tieuDe}, dùng để demo tính năng đọc bằng giọng AI.`
     );
   }, [truyen, soChuong]);
+
+  // Feature #3/#6: restore last listening position (chapter + voice + time).
+  // If the URL has no explicit ?chuong=, jump straight to the saved chapter.
+  useEffect(() => {
+    if (!truyen || !sanSang || triedRestoreRef.current) return;
+    triedRestoreRef.current = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/stories/${truyen.slug}/progress?kind=listen`, { headers: authHeaders() });
+        if (!res.ok) return;
+        const data: { progress: { chapterNo: number; positionSeconds: number; voice: string | null } | null } =
+          await res.json();
+        const saved = data.progress;
+        if (!saved) return;
+
+        if (!coThamSoChuong && saved.chapterNo !== soChuong) {
+          router.replace(`/nghe/${truyen.slug}?chuong=${saved.chapterNo}`);
+          return;
+        }
+        if (saved.chapterNo === soChuong) {
+          if (saved.voice && GIONG_DOC.some((g) => g.id === saved.voice)) setGiongDangChon(saved.voice);
+          if (saved.positionSeconds > 0) pendingSeekRef.current = saved.positionSeconds;
+        }
+      } catch {
+        // Best-effort only — not having saved progress just means starting from the top
+      }
+    })();
+  }, [truyen, sanSang, coThamSoChuong, soChuong, router]);
 
   // CHI DOC cache cho ca 4 giong moi khi doi chuong - khong goi AI, an toan cho moi role
   useEffect(() => {
@@ -88,6 +144,36 @@ export default function TrangNgheTruyen() {
     };
   }, [noiDung, truyen]);
 
+  // Feature #3: periodically persist listening progress while playing, and once on pause
+  useEffect(() => {
+    if (!truyen || !dangPhat) return;
+    const id = setInterval(() => {
+      fetch(`/api/stories/${truyen.slug}/progress`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ kind: "listen", chapterNo: soChuong, positionSeconds: thoiGianHienTai, voice: giongDangChon }),
+      }).catch(() => {});
+    }, 5000);
+    return () => clearInterval(id);
+  }, [truyen, dangPhat, soChuong, thoiGianHienTai, giongDangChon]);
+
+  // Feature #8 (second half): once the listener is ~80% through the chapter,
+  // silently queue the remaining chapters' audio. Gated to Admin because
+  // audio generation calls the paid AI provider — same cost boundary the app
+  // already draws elsewhere (members only ever hit the free /audio/check).
+  useEffect(() => {
+    if (!truyen || !laAdmin || !dangPhat || thoiLuong <= 0) return;
+    const fraction = thoiGianHienTai / thoiLuong;
+    if (fraction >= 0.8 && !secondHalfTriggeredRef.current.has(soChuong)) {
+      secondHalfTriggeredRef.current.add(soChuong);
+      fetch(`/api/stories/${truyen.slug}/audio/pregenerate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ voiceId: giongDangChon, afterChapter: soChuong, phase: "second" }),
+      }).catch(() => {});
+    }
+  }, [truyen, laAdmin, dangPhat, thoiGianHienTai, thoiLuong, soChuong, giongDangChon]);
+
   if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
   if (!truyen) return notFound();
 
@@ -105,6 +191,14 @@ export default function TrangNgheTruyen() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: { url: string } = await res.json();
       setTrangThaiGiong((prev) => ({ ...prev, [voiceId]: { trangThai: "ready", url: data.url } }));
+
+      // Feature #8 (first half): silently start generating the next chapters in the
+      // background now that this chapter's audio exists.
+      fetch(`/api/stories/${truyen.slug}/audio/pregenerate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ voiceId, afterChapter: soChuong, phase: "first" }),
+      }).catch(() => {});
     } catch {
       setTrangThaiGiong((prev) => ({
         ...prev,
@@ -150,6 +244,16 @@ export default function TrangNgheTruyen() {
     return `${m}:${gi.toString().padStart(2, "0")}`;
   };
 
+  // Feature #6: called when the user picks a different voice — captures the
+  // current position (and whether it was playing) so we can resume there
+  // once the new voice's <audio> element finishes loading.
+  const chonGiongKhac = (voiceId: string) => {
+    if (voiceId === giongDangChon) return;
+    pendingSeekRef.current = audioRef.current?.currentTime ?? 0;
+    wasPlayingRef.current = dangPhat;
+    setGiongDangChon(voiceId);
+  };
+
   const tienDo = thoiLuong > 0 ? thoiGianHienTai / thoiLuong : 0;
   const soThanhWaveform = 60;
 
@@ -159,6 +263,7 @@ export default function TrangNgheTruyen() {
     t === "ready" ? "badge--success" : t === "failed" ? "badge--danger" : t === "dang_tao" ? "badge--warning" : "badge--gray";
 
   const chuongTiep = truyen.soChuong > soChuong ? soChuong + 1 : null;
+  const chuongTruoc = soChuong > 1 ? soChuong - 1 : null; // Feature #9
 
   return (
     <div className="page">
@@ -195,7 +300,17 @@ export default function TrangNgheTruyen() {
                 onPlay={() => setDangPhat(true)}
                 onPause={() => setDangPhat(false)}
                 onTimeUpdate={(e) => setThoiGianHienTai(e.currentTarget.currentTime)}
-                onLoadedMetadata={(e) => setThoiLuong(e.currentTarget.duration)}
+                onLoadedMetadata={(e) => {
+                  setThoiLuong(e.currentTarget.duration);
+                  // Feature #6: resume at the remembered position after a voice switch
+                  // (or feature #3: resume saved progress on first load)
+                  if (pendingSeekRef.current != null) {
+                    e.currentTarget.currentTime = pendingSeekRef.current;
+                    if (wasPlayingRef.current) e.currentTarget.play();
+                    pendingSeekRef.current = null;
+                    wasPlayingRef.current = false;
+                  }
+                }}
                 style={{ display: "none" }}
               />
             )}
@@ -288,13 +403,21 @@ export default function TrangNgheTruyen() {
             </button>
             {hienVanBan && <p style={{ fontSize: 13.5, lineHeight: 1.7, marginTop: 10 }}>{noiDung}</p>}
 
-            {chuongTiep && (
-              <p style={{ marginTop: 16 }}>
+            {/* Feature #9: back-chapter link added alongside the existing next-chapter one */}
+            <div style={{ marginTop: 16, display: "flex", justifyContent: "space-between" }}>
+              {chuongTruoc ? (
+                <Link href={`/nghe/${truyen.slug}?chuong=${chuongTruoc}`} className="link">
+                  ‹ Nghe lại Chương {chuongTruoc}
+                </Link>
+              ) : (
+                <span />
+              )}
+              {chuongTiep && (
                 <Link href={`/nghe/${truyen.slug}?chuong=${chuongTiep}`} className="link">
                   Hết chương → nghe tiếp Chương {chuongTiep} ›
                 </Link>
-              </p>
-            )}
+              )}
+            </div>
           </div>
 
           <div className="voice-card">
@@ -313,7 +436,7 @@ export default function TrangNgheTruyen() {
                       type="radio"
                       name="giong"
                       checked={giongDangChon === g.id}
-                      onChange={() => coTheChon && setGiongDangChon(g.id)}
+                      onChange={() => coTheChon && chonGiongKhac(g.id)}
                       disabled={!coTheChon}
                     />
                     {g.nhan} – {g.moTa}
@@ -324,7 +447,7 @@ export default function TrangNgheTruyen() {
                       onClick={() => taoAudioChoGiong(g.id)}
                       disabled={tt === "dang_tao" || dangTaoHangLoat}
                     >
-                      {tt === "dang_tao" ? "…" : tt === "ready" ? "Tạo lại" : "Tạo"}
+                      {tt === "dang_tao" ? <Spinner /> : tt === "ready" ? "Tạo lại" : "Tạo"}
                     </button>
                   ) : (
                     <span className={`badge ${mauTrangThai(tt)}`} style={{ fontSize: 11 }}>
@@ -342,7 +465,13 @@ export default function TrangNgheTruyen() {
                 onClick={taoTatCaGiongConThieu}
                 disabled={dangTaoHangLoat}
               >
-                {dangTaoHangLoat ? "Đang tạo tất cả giọng…" : "Tạo tất cả giọng còn thiếu"}
+                {dangTaoHangLoat ? (
+                  <>
+                    <Spinner /> Đang tạo tất cả giọng…
+                  </>
+                ) : (
+                  "Tạo tất cả giọng còn thiếu"
+                )}
               </button>
             )}
 
