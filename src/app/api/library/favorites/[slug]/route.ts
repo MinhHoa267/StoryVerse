@@ -1,9 +1,5 @@
-// DELETE /api/library/favorites/:slug -> remove one story from favorites (feature #10)
+// DELETE /api/library/favorites/:slug → remove one story from favorites (feature #10)
 import { withAuth } from "@/lib/guard";
-import { sendJson } from "@/lib/http";
-import * as favorites from "@/lib/repositories/favorites";
+import { removeFavoriteController } from "@/controllers/favoritesController";
 
-export const DELETE = withAuth<{ slug: string }>(async (_req, { auth, params }) => {
-  await favorites.removeFavorite(auth.user.id, decodeURIComponent(params.slug));
-  return sendJson({ ok: true });
-});
+export const DELETE = withAuth<{ slug: string }>(removeFavoriteController);

@@ -57,7 +57,7 @@ export function requireOwnerOrAdmin(ctx: AuthContext, ownerId: string) {
 }
 
 // Tham số truyền vào hàm xử lý của route sau khi đã xác thực
-interface RouteArgs<P> {
+export interface RouteArgs<P = Record<string, never>> {
   auth: AuthContext; // Người đang gọi API
   params: P; // Tham số trên URL (vd { id } của /users/[id])
 }

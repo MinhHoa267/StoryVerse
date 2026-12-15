@@ -1,12 +1,5 @@
-// POST /api/auth/refresh  →  Ghi nhớ đăng nhập: đổi refresh token lấy access token mới
-import { publicRoute, sendJson, readJson } from "@/lib/http"; // Tiện ích HTTP
-import { refreshAccessToken } from "@/lib/services/authService"; // Logic làm mới token
-import { validateData, refreshSchema } from "@/lib/validation"; // Khuôn dữ liệu
+// POST /api/auth/refresh → "remember me": exchange a refresh token for a new access token
+import { publicRoute } from "@/lib/http";
+import { refreshController } from "@/controllers/authController";
 
-// Route công khai vì lúc này access token đã hết hạn, client chỉ còn refresh token
-export const POST = publicRoute(async (req) => {
-  // Lấy refreshToken từ body (đã kiểm tra)
-  const { refreshToken } = validateData(refreshSchema, await readJson(req));
-  // Trả access token mới + refresh token mới
-  return sendJson(await refreshAccessToken(refreshToken));
-});
+export const POST = publicRoute(refreshController);
