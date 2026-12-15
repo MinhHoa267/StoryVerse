@@ -53,7 +53,7 @@ export default function TrangAdminCongDong() {
   };
 
   return (
-    <AdminShell active="cong-close" title="Duyệt bài đăng cộng đồng" user={user!} onDangXuat={logout}>
+    <AdminShell active="community" title="Duyệt bài đăng cộng đồng" user={user!} onDangXuat={logout}>
       <p style={{ color: "var(--text-muted)", marginBottom: 16, fontSize: 13.5 }}>
         Chỉ bài đăng có đính kèm hình ảnh mới cần duyệt — bài chỉ có văn bản được hiển thị ngay.
       </p>

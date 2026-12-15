@@ -131,7 +131,7 @@ function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any
           </button>
 
           <p style={{ textAlign: "center", marginTop: 16, fontSize: 13.5 }}>
-            Chưa có tài khoản? <Link href="/dang-ky" className="link">Đăng ký ngay</Link>
+            Chưa có tài khoản? <Link href="/register" className="link">Đăng ký ngay</Link>
           </p>
         </form>
       </div>
@@ -153,7 +153,7 @@ function ManHinhHome({ user, onDangXuat }: { user: any; onDangXuat: () => void }
           <div className="hero-banner__text">
             <h1>Đọc truyện &amp; nghe bằng giọng AI</h1>
             <p>Hàng nghìn truyện cập nhật mỗi ngày</p>
-            <Link href="/truyen" className="btn" style={{ background: "#fff", color: "var(--primary)" }}>
+            <Link href="/stories" className="btn" style={{ background: "#fff", color: "var(--primary)" }}>
               Khám phá ngay
             </Link>
           </div>
@@ -179,7 +179,7 @@ function ManHinhHome({ user, onDangXuat }: { user: any; onDangXuat: () => void }
 
         <h2 className="section-title">
           ✨ Truyện mới cập nhật
-          <Link href="/truyen" className="link" style={{ fontSize: 13.5 }}>
+          <Link href="/stories" className="link" style={{ fontSize: 13.5 }}>
             Xem tất cả ›
           </Link>
         </h2>
@@ -199,10 +199,10 @@ function ManHinhHome({ user, onDangXuat }: { user: any; onDangXuat: () => void }
                   ★ {truyen.rating.toFixed(1)} · {truyen.chapterCount} chương
                 </p>
                 <div className="story-card__actions">
-                  <Link href={`/truyen/${truyen.slug}`} className="btn btn--sm btn--primary">
+                  <Link href={`/stories/${truyen.slug}`} className="btn btn--sm btn--primary">
                     Đọc tiếp
                   </Link>
-                  <Link href={`/nghe/${truyen.slug}`} className="btn btn--sm">
+                  <Link href={`/listen/${truyen.slug}`} className="btn btn--sm">
                     🎧 Nghe AI
                   </Link>
                 </div>

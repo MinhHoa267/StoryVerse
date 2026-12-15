@@ -12,10 +12,10 @@ import { getToken, type User } from "@/lib/clientAuth";
 
 const MUC_DIEU_HUONG = [
   { href: "/", nhan: "Trang chủ", key: "trang-chu" },
-  { href: "/truyen", nhan: "Truyện", key: "truyen" },
-  { href: "/the-loai", nhan: "Thể loại", key: "the-loai" },
-  { href: "/cong-close", nhan: "Cộng đồng", key: "cong-close" },
-  { href: "/thu-vien", nhan: "Thư viện", key: "thu-vien" },
+  { href: "/stories", nhan: "Truyện", key: "stories" },
+  { href: "/genres", nhan: "Thể loại", key: "genres" },
+  { href: "/community", nhan: "Cộng đồng", key: "community" },
+  { href: "/library", nhan: "Thư viện", key: "library" },
 ];
 
 function authHeaders(): HeadersInit {
@@ -149,7 +149,7 @@ export function SiteNavbar({
         <span className={`role-badge ${user.role === "ADMIN" ? "role-badge--admin" : "role-badge--user"}`}>
           {user.role === "ADMIN" ? "Admin" : "Member"}
         </span>
-        <Link href="/tai-khoan" className="avatar" title={user.displayName}>
+        <Link href="/account" className="avatar" title={user.displayName}>
           {chuCaiDau}
         </Link>
         <span style={{ fontSize: 13.5, fontWeight: 600 }}>{user.displayName}</span>

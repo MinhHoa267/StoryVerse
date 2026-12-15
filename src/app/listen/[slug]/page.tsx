@@ -53,8 +53,8 @@ export default function TrangNgheTruyen() {
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const truyen = findBySlug(params.slug);
-  const coThamSoChuong = searchParams.has("chuong");
-  const chapterCount = Number(searchParams.get("chuong") ?? "1") || 1;
+  const coThamSoChuong = searchParams.has("chapter");
+  const chapterCount = Number(searchParams.get("chapter") ?? "1") || 1;
 
   const [giongDangChon, setGiongDangChon] = useState(GIONG_DOC[0].id);
   const [trangThaiGiong, setTrangThaiGiong] = useState<Record<string, ThongTinGiong>>({});
@@ -89,7 +89,7 @@ export default function TrangNgheTruyen() {
   }, [truyen, chapterCount]);
 
   // Feature #3/#6: restore last listening position (chapter + voice + time).
-  // If the URL has no explicit ?chuong=, jump straight to the saved chapter.
+  // If the URL has no explicit ?chapter=, jump straight to the saved chapter.
   useEffect(() => {
     if (!truyen || !ready || triedRestoreRef.current) return;
     triedRestoreRef.current = true;
@@ -103,7 +103,7 @@ export default function TrangNgheTruyen() {
         if (!saved) return;
 
         if (!coThamSoChuong && saved.chapterNo !== chapterCount) {
-          router.replace(`/nghe/${truyen.slug}?chuong=${saved.chapterNo}`);
+          router.replace(`/listen/${truyen.slug}?chapter=${saved.chapterNo}`);
           return;
         }
         if (saved.chapterNo === chapterCount) {
@@ -267,7 +267,7 @@ export default function TrangNgheTruyen() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="truyen" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="stories" onDangXuat={logout} />
       <main className="container">
         <h1 className="section-title">Nghe truyện bằng giọng AI</h1>
 
@@ -406,14 +406,14 @@ export default function TrangNgheTruyen() {
             {/* Feature #9: back-chapter link added alongside the existing next-chapter one */}
             <div style={{ marginTop: 16, display: "flex", justifyContent: "space-between" }}>
               {chuongTruoc ? (
-                <Link href={`/nghe/${truyen.slug}?chuong=${chuongTruoc}`} className="link">
+                <Link href={`/listen/${truyen.slug}?chapter=${chuongTruoc}`} className="link">
                   ‹ Nghe lại Chương {chuongTruoc}
                 </Link>
               ) : (
                 <span />
               )}
               {chuongTiep && (
-                <Link href={`/nghe/${truyen.slug}?chuong=${chuongTiep}`} className="link">
+                <Link href={`/listen/${truyen.slug}?chapter=${chuongTiep}`} className="link">
                   Hết chương → nghe tiếp Chương {chuongTiep} ›
                 </Link>
               )}
@@ -489,7 +489,7 @@ export default function TrangNgheTruyen() {
         </div>
 
         <p style={{ marginTop: 24 }}>
-          <Link href={`/truyen/${truyen.slug}`} className="link">
+          <Link href={`/stories/${truyen.slug}`} className="link">
             ‹ Quay lại trang truyện
           </Link>
         </p>

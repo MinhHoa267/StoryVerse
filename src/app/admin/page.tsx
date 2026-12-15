@@ -78,8 +78,8 @@ export default function TrangAdminDashboard() {
 
       <h2 className="section-title">Truy cập nhanh</h2>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <Link href="/admin/truyen" className="btn btn--primary">+ Thêm truyện</Link>
-        <Link href="/admin/nguoi-dung" className="btn">Quản lý người dùng</Link>
+        <Link href="/admin/stories" className="btn btn--primary">+ Thêm truyện</Link>
+        <Link href="/admin/users" className="btn">Quản lý người dùng</Link>
         <Link href="/admin/audio" className="btn">Quản lý audio AI</Link>
       </div>
     </AdminShell>

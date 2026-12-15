@@ -148,7 +148,7 @@ export default function TrangChiTietTruyen() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="truyen" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="stories" onDangXuat={logout} />
       <main className="container">
         <div className="detail-head">
           <div className="detail-cover" style={{ background: truyen.coverColor }}>
@@ -172,10 +172,10 @@ export default function TrangChiTietTruyen() {
               {!loadingSocial && <> · ♥ {likeCount} lượt thích</>}
             </p>
             <div className="detail-actions">
-              <Link href={`/doc/${truyen.slug}`} className="btn btn--primary">
+              <Link href={`/read/${truyen.slug}`} className="btn btn--primary">
                 ▶ Đọc tiếp · Chương 1
               </Link>
-              <Link href={`/nghe/${truyen.slug}`} className="btn btn--outline">
+              <Link href={`/listen/${truyen.slug}`} className="btn btn--outline">
                 Nghe AI
               </Link>
               <button className="btn" onClick={toggleFavorite} disabled={favoriteBusy}>
@@ -194,10 +194,10 @@ export default function TrangChiTietTruyen() {
         <div className="chapter-list">
           {chuongMau.map((c, i) => (
             <div className="chapter-row" key={c}>
-              <Link href={`/doc/${truyen.slug}?chuong=${i + 1}`} className="link" style={{ color: "var(--text)" }}>
+              <Link href={`/read/${truyen.slug}?chapter=${i + 1}`} className="link" style={{ color: "var(--text)" }}>
                 {c}
               </Link>
-              <Link href={`/nghe/${truyen.slug}`} className="badge badge--purple">
+              <Link href={`/listen/${truyen.slug}`} className="badge badge--purple">
                 Nghe
               </Link>
             </div>

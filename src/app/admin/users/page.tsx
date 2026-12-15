@@ -88,7 +88,7 @@ export default function TrangQuanLyNguoiDung() {
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="nguoi-dung" title="Quản lý người dùng" user={user!} onDangXuat={logout}>
+    <AdminShell active="users" title="Quản lý người dùng" user={user!} onDangXuat={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm tên, email…" value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} style={{ minWidth: 220 }} />

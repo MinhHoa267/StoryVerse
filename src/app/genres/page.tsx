@@ -30,14 +30,14 @@ export default function TrangTheLoai() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="the-loai" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="genres" onDangXuat={logout} />
       <main className="container">
         <h1 className="section-title">Thể loại</h1>
         <div className="story-grid">
           {dsTheLoai.map(([tl, soLuong]) => (
             <Link
               key={tl}
-              href={`/truyen?the-loai=${encodeURIComponent(tl)}`}
+              href={`/stories?genres=${encodeURIComponent(tl)}`}
               className="story-card"
               style={{ textDecoration: "none" }}
             >

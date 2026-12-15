@@ -66,8 +66,8 @@ function TrangDocTruyen() {
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const truyen = findBySlug(params.slug);
-  const coThamSoChuong = searchParams.has("chuong");
-  const chapterCount = Number(searchParams.get("chuong") ?? 1);
+  const coThamSoChuong = searchParams.has("chapter");
+  const chapterCount = Number(searchParams.get("chapter") ?? 1);
   // Feature #3: avoid redirecting to saved progress more than once per visit
   const triedRestoreRef = useRef(false);
 
@@ -82,7 +82,7 @@ function TrangDocTruyen() {
   }, [coChu, cheDo]);
 
   // Feature #3: resume reading where the user left off, even after reload or
-  // re-login on another device. If the URL has no explicit ?chuong=, jump to
+  // re-login on another device. If the URL has no explicit ?chapter=, jump to
   // the last saved chapter; otherwise just record the new chapter as current.
   useEffect(() => {
     if (!truyen || !ready) return;
@@ -102,7 +102,7 @@ function TrangDocTruyen() {
           if (res.ok) {
             const data: { progress: { chapterNo: number } | null } = await res.json();
             if (data.progress && !coThamSoChuong && data.progress.chapterNo !== chapterCount) {
-              router.replace(`/doc/${truyen.slug}?chuong=${data.progress.chapterNo}`);
+              router.replace(`/read/${truyen.slug}?chapter=${data.progress.chapterNo}`);
               return; // The redirect triggers this effect again for the restored chapter
             }
           }
@@ -140,13 +140,13 @@ function TrangDocTruyen() {
   return (
     <div className={`reader--${cheDo}`} style={{ minHeight: "100vh" }}>
       <div className="reader-top">
-        <Link href={`/truyen/${truyen.slug}`} className="link" style={{ color: "inherit" }}>
+        <Link href={`/stories/${truyen.slug}`} className="link" style={{ color: "inherit" }}>
           ‹ {truyen.title}
         </Link>
         <span className="reader-top__title">Chương {chapterCount} / {truyen.chapterCount}</span>
         <div style={{ display: "flex", gap: 8 }}>
           <button className="btn btn--sm">Aa Tùy chỉnh</button>
-          <Link href={`/nghe/${truyen.slug}`} className="btn btn--sm btn--primary">
+          <Link href={`/listen/${truyen.slug}`} className="btn btn--sm btn--primary">
             Nghe AI
           </Link>
         </div>
@@ -161,14 +161,14 @@ function TrangDocTruyen() {
 
           <div className="reader-nav">
             <Link
-              href={`/doc/${truyen.slug}?chuong=${Math.max(1, chapterCount - 1)}`}
+              href={`/read/${truyen.slug}?chapter=${Math.max(1, chapterCount - 1)}`}
               className="btn btn--outline"
               aria-disabled={chapterCount <= 1}
             >
               ‹ Chương trước
             </Link>
             {chapterCount < truyen.chapterCount ? (
-              <Link href={`/doc/${truyen.slug}?chuong=${chapterCount + 1}`} className="btn btn--primary">
+              <Link href={`/read/${truyen.slug}?chapter=${chapterCount + 1}`} className="btn btn--primary">
                 Chương sau ›
               </Link>
             ) : (

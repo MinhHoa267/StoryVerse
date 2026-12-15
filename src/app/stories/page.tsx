@@ -23,7 +23,7 @@ function TrangDanhSachTruyen() {
   const { loading, user, logout, ready } = useRequireAuth();
   const searchParams = useSearchParams();
   const [tuKhoa, setTuKhoa] = useState("");
-  const [genres, setTheLoai] = useState(searchParams.get("the-loai") ?? "Tất cả");
+  const [genres, setTheLoai] = useState(searchParams.get("genres") ?? "Tất cả");
   const [sapXep, setSapXep] = useState<(typeof SAP_XEP)[number]>("Mới nhất");
 
   const dsTheLoai = useMemo(() => {
@@ -50,7 +50,7 @@ function TrangDanhSachTruyen() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="truyen" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="stories" onDangXuat={logout} />
       <main className="container">
         <h1 className="section-title">Danh sách truyện</h1>
 
@@ -103,7 +103,7 @@ function TrangDanhSachTruyen() {
                   ★ {truyen.rating.toFixed(1)} · {truyen.chapterCount} chương
                 </p>
                 <div className="story-card__actions">
-                  <Link href={`/truyen/${truyen.slug}`} className="btn btn--sm btn--primary">
+                  <Link href={`/stories/${truyen.slug}`} className="btn btn--sm btn--primary">
                     Xem truyện
                   </Link>
                 </div>

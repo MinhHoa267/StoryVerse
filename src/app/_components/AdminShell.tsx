@@ -13,20 +13,20 @@ const NHOM_MENU = [
   {
     nhom: "Nội dung truyện",
     items: [
-      { key: "truyen", href: "/admin/truyen", nhan: "Truyện" },
-      { key: "chuong", href: "/admin/chuong", nhan: "Chương" },
-      { key: "the-loai", href: "/admin/the-loai", nhan: "Thể loại" },
+      { key: "stories", href: "/admin/stories", nhan: "Truyện" },
+      { key: "chapter", href: "/admin/chapters", nhan: "Chương" },
+      { key: "genres", href: "/admin/genres", nhan: "Thể loại" },
       { key: "audio", href: "/admin/audio", nhan: "Audio AI" },
-      { key: "cong-close", href: "/admin/cong-close", nhan: "Duyệt cộng đồng" },
+      { key: "community", href: "/admin/community", nhan: "Duyệt cộng đồng" },
     ],
   },
   {
     nhom: "Người dùng",
-    items: [{ key: "nguoi-dung", href: "/admin/nguoi-dung", nhan: "Người dùng" }],
+    items: [{ key: "users", href: "/admin/users", nhan: "Người dùng" }],
   },
   {
     nhom: "Hệ thống",
-    items: [{ key: "nhat-ky", href: "/admin/nhat-ky", nhan: "Nhật ký Admin" }],
+    items: [{ key: "logs", href: "/admin/logs", nhan: "Nhật ký Admin" }],
   },
 ];
 

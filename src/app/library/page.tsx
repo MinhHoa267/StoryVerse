@@ -104,7 +104,7 @@ export default function TrangThuVien() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="thu-vien" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="library" onDangXuat={logout} />
       <main className="container">
         <h1 className="section-title">Thư viện của tôi</h1>
 
@@ -129,7 +129,7 @@ export default function TrangThuVien() {
             <div className="story-grid">
               {favoriteStories.map((t) => (
                 <div key={t.slug} className="story-card">
-                  <Link href={`/truyen/${t.slug}`} style={{ textDecoration: "none", color: "inherit" }}>
+                  <Link href={`/stories/${t.slug}`} style={{ textDecoration: "none", color: "inherit" }}>
                     <div className="story-card__cover" style={{ background: t.coverColor }}>
                       {t.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
                       {getCoverInitial(t.title)}
@@ -188,7 +188,7 @@ export default function TrangThuVien() {
                   </div>
                   <div style={{ display: "flex", gap: 8 }}>
                     <Link
-                      href={`/${h.kind === "listen" ? "nghe" : "doc"}/${t.slug}?chuong=${h.chapterNo}`}
+                      href={`/${h.kind === "listen" ? "listen" : "read"}/${t.slug}?chapter=${h.chapterNo}`}
                       className="btn btn--sm btn--primary"
                     >
                       {h.kind === "listen" ? "Nghe tiếp" : "Đọc tiếp"}

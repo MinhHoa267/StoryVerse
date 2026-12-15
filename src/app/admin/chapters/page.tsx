@@ -22,7 +22,7 @@ export default function TrangAdminChuong() {
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="chuong" title="Quản lý chương" user={user!} onDangXuat={logout}>
+    <AdminShell active="chapter" title="Quản lý chương" user={user!} onDangXuat={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm chương…" style={{ minWidth: 220 }} />

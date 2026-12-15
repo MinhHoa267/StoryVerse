@@ -43,7 +43,7 @@ export default function TrangTaiKhoan() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="tai-khoan" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="account" onDangXuat={logout} />
       <main className="container">
         <div className="account-cover" />
         <div className="account-head">
