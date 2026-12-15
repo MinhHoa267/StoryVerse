@@ -7,7 +7,7 @@ import { useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { STORY_LIST } from "@/lib/mockStories";
 
-const MAU_THE_LOAI: Record<string, string> = {
+const GENRE_COLORS: Record<string, string> = {
   "Kiếm hiệp": "#a5b4fc",
   "Ngôn tình": "#fca5a5",
   "Viễn tưởng": "#86efac",
@@ -17,13 +17,13 @@ const MAU_THE_LOAI: Record<string, string> = {
   "Kinh dị": "#5eead4",
 };
 
-export default function TrangTheLoai() {
+export default function GenresPage() {
   const { loading, user, logout, ready } = useRequireAuth();
 
-  const dsTheLoai = useMemo(() => {
-    const dem = new Map<string, number>();
-    STORY_LIST.forEach((t) => t.genres.forEach((tl) => dem.set(tl, (dem.get(tl) ?? 0) + 1)));
-    return Array.from(dem.entries());
+  const genreList = useMemo(() => {
+    const counts = new Map<string, number>();
+    STORY_LIST.forEach((t) => t.genres.forEach((g) => counts.set(g, (counts.get(g) ?? 0) + 1)));
+    return Array.from(counts.entries());
   }, []);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
@@ -34,22 +34,22 @@ export default function TrangTheLoai() {
       <main className="container">
         <h1 className="section-title">Thể loại</h1>
         <div className="story-grid">
-          {dsTheLoai.map(([tl, soLuong]) => (
+          {genreList.map(([g, count]) => (
             <Link
-              key={tl}
-              href={`/stories?genres=${encodeURIComponent(tl)}`}
+              key={g}
+              href={`/stories?genres=${encodeURIComponent(g)}`}
               className="story-card"
               style={{ textDecoration: "none" }}
             >
               <div
                 className="story-card__cover"
-                style={{ background: MAU_THE_LOAI[tl] ?? "var(--primary-light)", fontSize: 22 }}
+                style={{ background: GENRE_COLORS[g] ?? "var(--primary-light)", fontSize: 22 }}
               >
-                {tl}
+                {g}
               </div>
               <div className="story-card__body">
                 <p className="story-card__author" style={{ margin: 0 }}>
-                  {soLuong} truyện
+                  {count} truyện
                 </p>
               </div>
             </Link>

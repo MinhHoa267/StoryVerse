@@ -23,10 +23,10 @@ function authHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export default function TrangChiTietTruyen() {
+export default function StoryDetailPage() {
   const { loading, user, logout, ready } = useRequireAuth();
   const params = useParams<{ slug: string }>();
-  const truyen = findBySlug(params.slug);
+  const story = findBySlug(params.slug);
 
   // Feature #4: like + comments
   const [likeCount, setLikeCount] = useState(0);
@@ -42,9 +42,9 @@ export default function TrangChiTietTruyen() {
   const [favoriteBusy, setFavoriteBusy] = useState(false);
 
   useEffect(() => {
-    if (!truyen || !ready) return;
+    if (!story || !ready) return;
     let cancelled = false;
-    const slug = truyen.slug;
+    const slug = story.slug;
     (async () => {
       try {
         const [likesRes, commentsRes, favoritesRes] = await Promise.all([
@@ -73,15 +73,15 @@ export default function TrangChiTietTruyen() {
     return () => {
       cancelled = true;
     };
-  }, [truyen, ready]);
+  }, [story, ready]);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
-  if (!truyen) return notFound();
+  if (!story) return notFound();
 
   const toggleLike = async () => {
     setLikeBusy(true);
     try {
-      const res = await fetch(`/api/stories/${truyen.slug}/likes`, {
+      const res = await fetch(`/api/stories/${story.slug}/likes`, {
         method: "POST",
         headers: authHeaders(),
       });
@@ -99,7 +99,7 @@ export default function TrangChiTietTruyen() {
     setFavoriteBusy(true);
     try {
       if (isFavorited) {
-        await fetch(`/api/library/favorites/${encodeURIComponent(truyen.slug)}`, {
+        await fetch(`/api/library/favorites/${encodeURIComponent(story.slug)}`, {
           method: "DELETE",
           headers: authHeaders(),
         });
@@ -108,7 +108,7 @@ export default function TrangChiTietTruyen() {
         await fetch(`/api/library/favorites`, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...authHeaders() },
-          body: JSON.stringify({ storySlug: truyen.slug }),
+          body: JSON.stringify({ storySlug: story.slug }),
         });
         setIsFavorited(true);
       }
@@ -122,7 +122,7 @@ export default function TrangChiTietTruyen() {
     if (!newComment.trim()) return;
     setCommentBusy(true);
     try {
-      const res = await fetch(`/api/stories/${truyen.slug}/comments`, {
+      const res = await fetch(`/api/stories/${story.slug}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ content: newComment.trim() }),
@@ -141,9 +141,9 @@ export default function TrangChiTietTruyen() {
   };
 
   // Danh sách chương: dùng tiêu đề chương thật (chapters) nếu có, còn lại dùng nhãn "Chương N" giả lập
-  const chuongMau = Array.from({ length: Math.min(10, truyen.chapterCount) }, (_, i) => {
-    const tieuDeThat = truyen.chapters?.[i]?.title;
-    return tieuDeThat ? `Chương ${i + 1}: ${tieuDeThat}` : `Chương ${i + 1}`;
+  const chapterLabels = Array.from({ length: Math.min(10, story.chapterCount) }, (_, i) => {
+    const realTitle = story.chapters?.[i]?.title;
+    return realTitle ? `Chương ${i + 1}: ${realTitle}` : `Chương ${i + 1}`;
   });
 
   return (
@@ -151,31 +151,31 @@ export default function TrangChiTietTruyen() {
       <SiteNavbar user={user!} active="stories" onLogout={logout} />
       <main className="container">
         <div className="detail-head">
-          <div className="detail-cover" style={{ background: truyen.coverColor }}>
-            {getCoverInitial(truyen.title)}
+          <div className="detail-cover" style={{ background: story.coverColor }}>
+            {getCoverInitial(story.title)}
           </div>
           <div className="detail-info">
-            <h1>{truyen.title}</h1>
+            <h1>{story.title}</h1>
             <p className="meta">
-              Tác giả: {truyen.author} · Trạng thái: {truyen.status}
+              Tác giả: {story.author} · Trạng thái: {story.status}
             </p>
             <div className="detail-tags">
-              {truyen.genres.map((tl) => (
-                <span className="tag-chip" key={tl}>
-                  {tl}
+              {story.genres.map((g) => (
+                <span className="tag-chip" key={g}>
+                  {g}
                 </span>
               ))}
             </div>
             <p className="meta">
-              ★ {truyen.rating.toFixed(1)} ({truyen.ratingCount.toLocaleString("vi-VN")} đánh giá) · {truyen.views}{" "}
-              lượt xem · {truyen.chapterCount} chương
+              ★ {story.rating.toFixed(1)} ({story.ratingCount.toLocaleString("vi-VN")} đánh giá) · {story.views}{" "}
+              lượt xem · {story.chapterCount} chương
               {!loadingSocial && <> · ♥ {likeCount} lượt thích</>}
             </p>
             <div className="detail-actions">
-              <Link href={`/read/${truyen.slug}`} className="btn btn--primary">
+              <Link href={`/read/${story.slug}`} className="btn btn--primary">
                 ▶ Đọc tiếp · Chương 1
               </Link>
-              <Link href={`/listen/${truyen.slug}`} className="btn btn--outline">
+              <Link href={`/listen/${story.slug}`} className="btn btn--outline">
                 Nghe AI
               </Link>
               <button className="btn" onClick={toggleFavorite} disabled={favoriteBusy}>
@@ -186,18 +186,18 @@ export default function TrangChiTietTruyen() {
               </button>
             </div>
             <p className="detail-summary-title">Giới thiệu</p>
-            <p className="detail-summary">{truyen.description}</p>
+            <p className="detail-summary">{story.description}</p>
           </div>
         </div>
 
-        <h2 className="section-title">Danh sách chương ({truyen.chapterCount})</h2>
+        <h2 className="section-title">Danh sách chương ({story.chapterCount})</h2>
         <div className="chapter-list">
-          {chuongMau.map((c, i) => (
+          {chapterLabels.map((c, i) => (
             <div className="chapter-row" key={c}>
-              <Link href={`/read/${truyen.slug}?chapter=${i + 1}`} className="link" style={{ color: "var(--text)" }}>
+              <Link href={`/read/${story.slug}?chapter=${i + 1}`} className="link" style={{ color: "var(--text)" }}>
                 {c}
               </Link>
-              <Link href={`/listen/${truyen.slug}`} className="badge badge--purple">
+              <Link href={`/listen/${story.slug}`} className="badge badge--purple">
                 Nghe
               </Link>
             </div>

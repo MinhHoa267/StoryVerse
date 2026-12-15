@@ -38,9 +38,9 @@ function formatRelativeTime(iso: string): string {
   return `${Math.floor(hours / 24)} ngày trước`;
 }
 
-export default function TrangThuVien() {
+export default function LibraryPage() {
   const { loading, user, logout, ready } = useRequireAuth();
-  const [tab, setTab] = useState<"yeu-thich" | "lich-su">("yeu-thich");
+  const [tab, setTab] = useState<"favorites" | "history">("favorites");
 
   const [favorites, setFavorites] = useState<FavoriteItem[] | null>(null);
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
@@ -109,15 +109,15 @@ export default function TrangThuVien() {
         <h1 className="section-title">Thư viện của tôi</h1>
 
         <div className="chip-tabs">
-          <button className={`chip-tab ${tab === "yeu-thich" ? "active" : ""}`} onClick={() => setTab("yeu-thich")}>
+          <button className={`chip-tab ${tab === "favorites" ? "active" : ""}`} onClick={() => setTab("favorites")}>
             Yêu thích ({favorites?.length ?? 0})
           </button>
-          <button className={`chip-tab ${tab === "lich-su" ? "active" : ""}`} onClick={() => setTab("lich-su")}>
+          <button className={`chip-tab ${tab === "history" ? "active" : ""}`} onClick={() => setTab("history")}>
             Lịch sử đọc / nghe
           </button>
         </div>
 
-        {tab === "yeu-thich" ? (
+        {tab === "favorites" ? (
           <>
             <h2 className="section-title">Truyện yêu thích</h2>
             {favorites === null && <p style={{ color: "var(--text-muted)" }}>Đang tải…</p>}

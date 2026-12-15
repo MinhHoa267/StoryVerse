@@ -66,9 +66,9 @@ function formatRelativeTime(iso: string): string {
   return `${Math.floor(hours / 24)} ngày trước`;
 }
 
-export default function TrangCongDong() {
+export default function CommunityPage() {
   const { loading, user, logout, ready } = useRequireAuth();
-  const [tab, setTab] = useState<"feed" | "cua-toi">("feed");
+  const [tab, setTab] = useState<"feed" | "mine">("feed");
 
   const [feed, setFeed] = useState<FeedPost[] | null>(null);
   const [myPosts, setMyPosts] = useState<MyPost[] | null>(null);
@@ -108,7 +108,7 @@ export default function TrangCongDong() {
   }, [ready]);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
-  const chuCai = user!.displayName.trim()[0]?.toUpperCase() ?? "?";
+  const initial = user!.displayName.trim()[0]?.toUpperCase() ?? "?";
 
   const handlePickImage = () => fileInputRef.current?.click();
 
@@ -214,7 +214,7 @@ export default function TrangCongDong() {
           <div>
             <div className="composer">
               <div className="composer__row">
-                <div className="avatar">{chuCai}</div>
+                <div className="avatar">{initial}</div>
                 <input
                   placeholder="Bạn đang nghĩ gì về truyện hôm nay?"
                   value={content}
@@ -251,7 +251,7 @@ export default function TrangCongDong() {
               <button className={`chip-tab ${tab === "feed" ? "active" : ""}`} onClick={() => setTab("feed")}>
                 Bảng tin
               </button>
-              <button className={`chip-tab ${tab === "cua-toi" ? "active" : ""}`} onClick={() => setTab("cua-toi")}>
+              <button className={`chip-tab ${tab === "mine" ? "active" : ""}`} onClick={() => setTab("mine")}>
                 Bài đăng của tôi
               </button>
             </div>
@@ -311,14 +311,14 @@ export default function TrangCongDong() {
               </>
             )}
 
-            {tab === "cua-toi" && (
+            {tab === "mine" && (
               <>
                 {myPosts === null && <p style={{ color: "var(--text-muted)" }}>Đang tải…</p>}
                 {myPosts?.length === 0 && <p style={{ color: "var(--text-muted)" }}>Bạn chưa đăng bài nào.</p>}
                 {myPosts?.map((b) => (
                   <div className="post-card" key={b.id}>
                     <div className="post-card__head">
-                      <div className="avatar">{chuCai}</div>
+                      <div className="avatar">{initial}</div>
                       <div>
                         <strong>{user!.displayName}</strong>
                         <div style={{ fontSize: 12, color: "var(--text-faint)" }}>{formatRelativeTime(b.createdAt)}</div>
