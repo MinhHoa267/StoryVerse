@@ -25,7 +25,7 @@ export default function TrangAdminDashboard() {
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="dashboard" title="Dashboard" user={user!} onDangXuat={logout}>
+    <AdminShell active="dashboard" title="Dashboard" user={user!} onLogout={logout}>
       <div className="stat-grid">
         <div className="stat-card">
           <div className="stat-card__label">Người dùng</div>

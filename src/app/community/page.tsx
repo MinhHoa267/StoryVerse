@@ -206,7 +206,7 @@ export default function TrangCongDong() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="community" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="community" onLogout={logout} />
       <main className="container">
         <h1 className="section-title">Cộng đồng</h1>
 

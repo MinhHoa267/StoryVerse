@@ -30,7 +30,7 @@ export default function TrangTheLoai() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="genres" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="genres" onLogout={logout} />
       <main className="container">
         <h1 className="section-title">Thể loại</h1>
         <div className="story-grid">

@@ -17,7 +17,7 @@ export default function TrangNhatKyAdmin() {
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="logs" title="Nhật ký Admin" user={user!} onDangXuat={logout}>
+    <AdminShell active="logs" title="Nhật ký Admin" user={user!} onLogout={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm theo admin, hành động…" style={{ minWidth: 220 }} />

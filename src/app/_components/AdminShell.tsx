@@ -5,28 +5,28 @@
 import Link from "next/link";
 import type { User } from "@/lib/clientAuth";
 
-const NHOM_MENU = [
+const MENU_GROUPS = [
   {
-    nhom: "Tổng quan",
-    items: [{ key: "dashboard", href: "/admin", nhan: "Dashboard" }],
+    group: "Tổng quan",
+    items: [{ key: "dashboard", href: "/admin", label: "Dashboard" }],
   },
   {
-    nhom: "Nội dung truyện",
+    group: "Nội dung truyện",
     items: [
-      { key: "stories", href: "/admin/stories", nhan: "Truyện" },
-      { key: "chapter", href: "/admin/chapters", nhan: "Chương" },
-      { key: "genres", href: "/admin/genres", nhan: "Thể loại" },
-      { key: "audio", href: "/admin/audio", nhan: "Audio AI" },
-      { key: "community", href: "/admin/community", nhan: "Duyệt cộng đồng" },
+      { key: "stories", href: "/admin/stories", label: "Truyện" },
+      { key: "chapter", href: "/admin/chapters", label: "Chương" },
+      { key: "genres", href: "/admin/genres", label: "Thể loại" },
+      { key: "audio", href: "/admin/audio", label: "Audio AI" },
+      { key: "community", href: "/admin/community", label: "Duyệt cộng đồng" },
     ],
   },
   {
-    nhom: "Người dùng",
-    items: [{ key: "users", href: "/admin/users", nhan: "Người dùng" }],
+    group: "Người dùng",
+    items: [{ key: "users", href: "/admin/users", label: "Người dùng" }],
   },
   {
-    nhom: "Hệ thống",
-    items: [{ key: "logs", href: "/admin/logs", nhan: "Nhật ký Admin" }],
+    group: "Hệ thống",
+    items: [{ key: "logs", href: "/admin/logs", label: "Nhật ký Admin" }],
   },
 ];
 
@@ -34,13 +34,13 @@ export function AdminShell({
   active,
   title,
   user,
-  onDangXuat,
+  onLogout,
   children,
 }: {
   active: string;
   title: string;
   user: User;
-  onDangXuat: () => void;
+  onLogout: () => void;
   children: React.ReactNode;
 }) {
   return (
@@ -54,16 +54,16 @@ export function AdminShell({
           </div>
         </div>
 
-        {NHOM_MENU.map((nhom) => (
-          <div key={nhom.nhom}>
-            <div className="admin-sidebar__section">{nhom.nhom}</div>
-            {nhom.items.map((item) => (
+        {MENU_GROUPS.map((group) => (
+          <div key={group.group}>
+            <div className="admin-sidebar__section">{group.group}</div>
+            {group.items.map((item) => (
               <Link
                 key={item.key}
                 href={item.href}
                 className={`admin-sidebar__link ${item.key === active ? "active" : ""}`}
               >
-                {item.nhan}
+                {item.label}
               </Link>
             ))}
           </div>
@@ -72,7 +72,7 @@ export function AdminShell({
         <div className="admin-sidebar__footer">
           {user.displayName} ·{" "}
           <button
-            onClick={onDangXuat}
+            onClick={onLogout}
             className="link"
             style={{ color: "inherit", background: "none", border: "none", cursor: "pointer", padding: 0 }}
           >

@@ -104,7 +104,7 @@ export default function TrangThuVien() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="library" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="library" onLogout={logout} />
       <main className="container">
         <h1 className="section-title">Thư viện của tôi</h1>
 

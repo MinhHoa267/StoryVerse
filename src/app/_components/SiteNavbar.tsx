@@ -10,12 +10,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getToken, type User } from "@/lib/clientAuth";
 
-const MUC_DIEU_HUONG = [
-  { href: "/", nhan: "Trang chủ", key: "trang-chu" },
-  { href: "/stories", nhan: "Truyện", key: "stories" },
-  { href: "/genres", nhan: "Thể loại", key: "genres" },
-  { href: "/community", nhan: "Cộng đồng", key: "community" },
-  { href: "/library", nhan: "Thư viện", key: "library" },
+const NAV_LINKS = [
+  { href: "/", label: "Trang chủ", key: "trang-chu" },
+  { href: "/stories", label: "Truyện", key: "stories" },
+  { href: "/genres", label: "Thể loại", key: "genres" },
+  { href: "/community", label: "Cộng đồng", key: "community" },
+  { href: "/library", label: "Thư viện", key: "library" },
 ];
 
 function authHeaders(): HeadersInit {
@@ -119,13 +119,13 @@ function NotificationBell() {
 export function SiteNavbar({
   user,
   active,
-  onDangXuat,
+  onLogout,
 }: {
   user: User;
   active: string;
-  onDangXuat: () => void;
+  onLogout: () => void;
 }) {
-  const chuCaiDau = user.displayName?.trim()?.[0]?.toUpperCase() ?? "?";
+  const avatarInitial = user.displayName?.trim()?.[0]?.toUpperCase() ?? "?";
 
   return (
     <header className="navbar">
@@ -135,9 +135,9 @@ export function SiteNavbar({
       </Link>
 
       <nav className="navbar__links">
-        {MUC_DIEU_HUONG.map((m) => (
+        {NAV_LINKS.map((m) => (
           <Link key={m.key} href={m.href} className={m.key === active ? "active" : ""}>
-            {m.nhan}
+            {m.label}
           </Link>
         ))}
       </nav>
@@ -150,10 +150,10 @@ export function SiteNavbar({
           {user.role === "ADMIN" ? "Admin" : "Member"}
         </span>
         <Link href="/account" className="avatar" title={user.displayName}>
-          {chuCaiDau}
+          {avatarInitial}
         </Link>
         <span style={{ fontSize: 13.5, fontWeight: 600 }}>{user.displayName}</span>
-        <button className="btn btn--ghost btn--sm" onClick={onDangXuat}>
+        <button className="btn btn--ghost btn--sm" onClick={onLogout}>
           Đăng xuất
         </button>
       </div>

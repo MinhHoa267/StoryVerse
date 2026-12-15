@@ -24,7 +24,7 @@ export default function TrangHome() {
   }
 
   // Đã đăng nhập -> hiển thị trang chủ
-  return <ManHinhHome user={user} onDangXuat={logout} />;
+  return <ManHinhHome user={user} onLogout={logout} />;
 }
 
 // ===================== Login screen (shown when there's no token yet) =====================
@@ -140,13 +140,13 @@ function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any
 }
 
 // ===================== Màn hình Home (hiển thị sau khi đăng nhập) =====================
-function ManHinhHome({ user, onDangXuat }: { user: any; onDangXuat: () => void }) {
+function ManHinhHome({ user, onLogout }: { user: any; onLogout: () => void }) {
   const moiCapNhat = STORY_LIST.slice(0, 5);
   const coverChips = STORY_LIST.slice(0, 3);
 
   return (
     <div className="page">
-      <SiteNavbar user={user} active="trang-chu" onDangXuat={onDangXuat} />
+      <SiteNavbar user={user} active="trang-chu" onLogout={onLogout} />
 
       <main className="container">
         <section className="hero-banner">

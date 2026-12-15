@@ -50,7 +50,7 @@ function TrangDanhSachTruyen() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="stories" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="stories" onLogout={logout} />
       <main className="container">
         <h1 className="section-title">Danh sách truyện</h1>
 

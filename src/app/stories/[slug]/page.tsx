@@ -148,7 +148,7 @@ export default function TrangChiTietTruyen() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="stories" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="stories" onLogout={logout} />
       <main className="container">
         <div className="detail-head">
           <div className="detail-cover" style={{ background: truyen.coverColor }}>

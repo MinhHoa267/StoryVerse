@@ -20,7 +20,7 @@ export default function TrangAdminTruyen() {
   const ds = STORY_LIST.filter((t) => t.title.toLowerCase().includes(q.toLowerCase()));
 
   return (
-    <AdminShell active="stories" title="Quản lý truyện" user={user!} onDangXuat={logout}>
+    <AdminShell active="stories" title="Quản lý truyện" user={user!} onLogout={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm tên truyện, tác giả…" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 220 }} />

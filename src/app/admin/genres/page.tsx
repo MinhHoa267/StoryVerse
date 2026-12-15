@@ -13,7 +13,7 @@ export default function TrangAdminTheLoai() {
   STORY_LIST.forEach((t) => t.genres.forEach((tl) => dem.set(tl, (dem.get(tl) ?? 0) + 1)));
 
   return (
-    <AdminShell active="genres" title="Quản lý thể loại" user={user!} onDangXuat={logout}>
+    <AdminShell active="genres" title="Quản lý thể loại" user={user!} onLogout={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm thể loại…" style={{ minWidth: 220 }} />

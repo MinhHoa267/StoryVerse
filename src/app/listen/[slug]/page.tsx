@@ -28,10 +28,10 @@ const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://l
 // ⚠️ Gemini không công bố chính thức giới tính/miền cho từng giọng — đây là gán tạm,
 // hãy tự nghe thử 4 giọng rồi đổi lại voiceId cho khớp nhãn nếu cần.
 const GIONG_DOC = [
-  { id: "Kore", nhan: "Linh", shortDescription: "Nữ · miền Bắc" },
-  { id: "Puck", nhan: "Minh", shortDescription: "Nam · miền Bắc" },
-  { id: "Leda", nhan: "Hà", shortDescription: "Nữ · miền Nam" },
-  { id: "Charon", nhan: "Khoa", shortDescription: "Nam · miền Nam" },
+  { id: "Kore", label: "Linh", shortDescription: "Nữ · miền Bắc" },
+  { id: "Puck", label: "Minh", shortDescription: "Nam · miền Bắc" },
+  { id: "Leda", label: "Hà", shortDescription: "Nữ · miền Nam" },
+  { id: "Charon", label: "Khoa", shortDescription: "Nam · miền Nam" },
 ];
 
 type TrangThaiGiong = "chua_tao" | "dang_tao" | "ready" | "failed";
@@ -267,7 +267,7 @@ export default function TrangNgheTruyen() {
 
   return (
     <div className="page">
-      <SiteNavbar user={user!} active="stories" onDangXuat={logout} />
+      <SiteNavbar user={user!} active="stories" onLogout={logout} />
       <main className="container">
         <h1 className="section-title">Nghe truyện bằng giọng AI</h1>
 
@@ -281,7 +281,7 @@ export default function TrangNgheTruyen() {
                 <h3>{truyen.title}</h3>
                 <p>Chương {chapterCount} {truyen.chapters?.[chapterCount - 1]?.title ? `: ${truyen.chapters[chapterCount - 1].title}` : ""}</p>
                 <span className="badge badge--purple">
-                  Giọng {GIONG_DOC.find((g) => g.id === giongDangChon)?.nhan} · {GIONG_DOC.find((g) => g.id === giongDangChon)?.shortDescription}
+                  Giọng {GIONG_DOC.find((g) => g.id === giongDangChon)?.label} · {GIONG_DOC.find((g) => g.id === giongDangChon)?.shortDescription}
                 </span>{" "}
                 <span className={`badge ${mauTrangThai(giongHienTai.status)}`}>
                   {giongHienTai.status === "ready" ? "Audio sẵn sàng" : nhanTrangThai(giongHienTai.status)}
@@ -439,7 +439,7 @@ export default function TrangNgheTruyen() {
                       onChange={() => coTheChon && chonGiongKhac(g.id)}
                       disabled={!coTheChon}
                     />
-                    {g.nhan} – {g.shortDescription}
+                    {g.label} – {g.shortDescription}
                   </label>
                   {laAdmin ? (
                     <button
@@ -480,7 +480,7 @@ export default function TrangNgheTruyen() {
               const tt = trangThaiGiong[g.id]?.status ?? "chua_tao";
               return (
                 <div key={g.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 6 }}>
-                  <span>{g.nhan}</span>
+                  <span>{g.label}</span>
                   <span className={`badge ${mauTrangThai(tt)}`}>{nhanTrangThai(tt)}</span>
                 </div>
               );

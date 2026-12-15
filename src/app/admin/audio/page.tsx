@@ -7,11 +7,11 @@ import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
 const AUDIO_MAU = [
-  { truyen: "Thiên Hạ Đệ Nhất Kiếm", chuong: "Chương 1", giong: "Banmai", trang: "success", nhan: "Ready", thoiLuong: "20:10" },
-  { truyen: "Hoàng Hôn Nơi Phố Cổ", chuong: "Chương 2", giong: "Lê Minh", trang: "danger", nhan: "Failed", thoiLuong: "21:11" },
-  { truyen: "Mật Mã Tinh Vân", chuong: "Chương 3", giong: "Lan Nhi", trang: "warning", nhan: "Processing", thoiLuong: "22:12" },
-  { truyen: "Cô Nàng Đến Từ Tương Lai", chuong: "Chương 4", giong: "Gia Huy", trang: "gray", nhan: "Lỗi thời", thoiLuong: "23:13" },
-  { truyen: "Rồng Thức Giấc", chuong: "Chương 5", giong: "Banmai", trang: "success", nhan: "Ready", thoiLuong: "24:14" },
+  { truyen: "Thiên Hạ Đệ Nhất Kiếm", chuong: "Chương 1", giong: "Banmai", trang: "success", label: "Ready", thoiLuong: "20:10" },
+  { truyen: "Hoàng Hôn Nơi Phố Cổ", chuong: "Chương 2", giong: "Lê Minh", trang: "danger", label: "Failed", thoiLuong: "21:11" },
+  { truyen: "Mật Mã Tinh Vân", chuong: "Chương 3", giong: "Lan Nhi", trang: "warning", label: "Processing", thoiLuong: "22:12" },
+  { truyen: "Cô Nàng Đến Từ Tương Lai", chuong: "Chương 4", giong: "Gia Huy", trang: "gray", label: "Lỗi thời", thoiLuong: "23:13" },
+  { truyen: "Rồng Thức Giấc", chuong: "Chương 5", giong: "Banmai", trang: "success", label: "Ready", thoiLuong: "24:14" },
 ];
 
 export default function TrangAdminAudio() {
@@ -19,7 +19,7 @@ export default function TrangAdminAudio() {
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="audio" title="Quản lý audio AI" user={user!} onDangXuat={logout}>
+    <AdminShell active="audio" title="Quản lý audio AI" user={user!} onLogout={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm theo truyện, chương…" style={{ minWidth: 220 }} />
@@ -38,7 +38,7 @@ export default function TrangAdminAudio() {
                 <td>{a.truyen}</td>
                 <td>{a.chuong}</td>
                 <td>{a.giong}</td>
-                <td><span className={`badge badge--${a.trang}`}>{a.nhan}</span></td>
+                <td><span className={`badge badge--${a.trang}`}>{a.label}</span></td>
                 <td>{a.thoiLuong}</td>
                 <td>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Nghe</button>
