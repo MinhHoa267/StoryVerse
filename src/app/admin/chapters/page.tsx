@@ -4,20 +4,20 @@
 import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
-const CHUONG_MAU = [
-  { so: 1, ten: "Khởi đầu của kiếm khách", congKhai: true, audio: "Sẵn sàng" },
-  { so: 2, ten: "Ngôi làng bên sườn núi", congKhai: true, audio: "Sẵn sàng" },
-  { so: 3, ten: "Thanh kiếm gỉ sét", congKhai: true, audio: "Sẵn sàng" },
-  { so: 4, ten: "Cuộc gặp gỡ định mệnh", congKhai: true, audio: "Sẵn sàng" },
-  { so: 5, ten: "Bí mật trong thư phòng", congKhai: true, audio: "Cần tạo lại" },
-  { so: 6, ten: "Đêm trăng huyết", congKhai: true, audio: "Sẵn sàng" },
-  { so: 7, ten: "Người lạ trên đường", congKhai: true, audio: "Sẵn sàng" },
-  { so: 8, ten: "Hội nghị võ lâm", congKhai: true, audio: "Sẵn sàng" },
-  { so: 9, ten: "Phản bội", congKhai: false, audio: "Cần tạo lại" },
-  { so: 10, ten: "Đêm trước cuộc chiến", congKhai: false, audio: "Sẵn sàng" },
+const SAMPLE_CHAPTERS = [
+  { number: 1, title: "Khởi đầu của kiếm khách", isPublic: true, audio: "Sẵn sàng" },
+  { number: 2, title: "Ngôi làng bên sườn núi", isPublic: true, audio: "Sẵn sàng" },
+  { number: 3, title: "Thanh kiếm gỉ sét", isPublic: true, audio: "Sẵn sàng" },
+  { number: 4, title: "Cuộc gặp gỡ định mệnh", isPublic: true, audio: "Sẵn sàng" },
+  { number: 5, title: "Bí mật trong thư phòng", isPublic: true, audio: "Cần tạo lại" },
+  { number: 6, title: "Đêm trăng huyết", isPublic: true, audio: "Sẵn sàng" },
+  { number: 7, title: "Người lạ trên đường", isPublic: true, audio: "Sẵn sàng" },
+  { number: 8, title: "Hội nghị võ lâm", isPublic: true, audio: "Sẵn sàng" },
+  { number: 9, title: "Phản bội", isPublic: false, audio: "Cần tạo lại" },
+  { number: 10, title: "Đêm trước cuộc chiến", isPublic: false, audio: "Sẵn sàng" },
 ];
 
-export default function TrangAdminChuong() {
+export default function AdminChaptersPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
@@ -35,13 +35,13 @@ export default function TrangAdminChuong() {
         <table className="data-table">
           <thead><tr><th>Số</th><th>Tiêu đề chương</th><th>Trạng thái</th><th>Audio</th><th>Cập nhật</th><th>Thao tác</th></tr></thead>
           <tbody>
-            {CHUONG_MAU.map((c) => (
-              <tr key={c.so}>
-                <td>{c.so}</td>
-                <td>{c.ten}</td>
-                <td><span className={`badge ${c.congKhai ? "badge--success" : "badge--gray"}`}>{c.congKhai ? "Công khai" : "Ẩn"}</span></td>
+            {SAMPLE_CHAPTERS.map((c) => (
+              <tr key={c.number}>
+                <td>{c.number}</td>
+                <td>{c.title}</td>
+                <td><span className={`badge ${c.isPublic ? "badge--success" : "badge--gray"}`}>{c.isPublic ? "Công khai" : "Ẩn"}</span></td>
                 <td><span className={`badge ${c.audio === "Sẵn sàng" ? "badge--success" : "badge--warning"}`}>{c.audio}</span></td>
-                <td>{c.so}/10/2026</td>
+                <td>{c.number}/10/2026</td>
                 <td>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Sửa</button>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer" }}>Đổi thứ tự</button>

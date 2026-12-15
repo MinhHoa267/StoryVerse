@@ -6,15 +6,15 @@
 import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
-const AUDIO_MAU = [
-  { truyen: "Thiên Hạ Đệ Nhất Kiếm", chuong: "Chương 1", giong: "Banmai", trang: "success", label: "Ready", thoiLuong: "20:10" },
-  { truyen: "Hoàng Hôn Nơi Phố Cổ", chuong: "Chương 2", giong: "Lê Minh", trang: "danger", label: "Failed", thoiLuong: "21:11" },
-  { truyen: "Mật Mã Tinh Vân", chuong: "Chương 3", giong: "Lan Nhi", trang: "warning", label: "Processing", thoiLuong: "22:12" },
-  { truyen: "Cô Nàng Đến Từ Tương Lai", chuong: "Chương 4", giong: "Gia Huy", trang: "gray", label: "Lỗi thời", thoiLuong: "23:13" },
-  { truyen: "Rồng Thức Giấc", chuong: "Chương 5", giong: "Banmai", trang: "success", label: "Ready", thoiLuong: "24:14" },
+const SAMPLE_AUDIO = [
+  { story: "Thiên Hạ Đệ Nhất Kiếm", chapter: "Chương 1", voice: "Banmai", status: "success", label: "Ready", duration: "20:10" },
+  { story: "Hoàng Hôn Nơi Phố Cổ", chapter: "Chương 2", voice: "Lê Minh", status: "danger", label: "Failed", duration: "21:11" },
+  { story: "Mật Mã Tinh Vân", chapter: "Chương 3", voice: "Lan Nhi", status: "warning", label: "Processing", duration: "22:12" },
+  { story: "Cô Nàng Đến Từ Tương Lai", chapter: "Chương 4", voice: "Gia Huy", status: "gray", label: "Lỗi thời", duration: "23:13" },
+  { story: "Rồng Thức Giấc", chapter: "Chương 5", voice: "Banmai", status: "success", label: "Ready", duration: "24:14" },
 ];
 
-export default function TrangAdminAudio() {
+export default function AdminAudioPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
@@ -33,13 +33,13 @@ export default function TrangAdminAudio() {
         <table className="data-table">
           <thead><tr><th>Truyện</th><th>Chương</th><th>Giọng đọc</th><th>Trạng thái</th><th>Thời lượng</th><th>Thao tác</th></tr></thead>
           <tbody>
-            {AUDIO_MAU.map((a, i) => (
+            {SAMPLE_AUDIO.map((a, i) => (
               <tr key={i}>
-                <td>{a.truyen}</td>
-                <td>{a.chuong}</td>
-                <td>{a.giong}</td>
-                <td><span className={`badge badge--${a.trang}`}>{a.label}</span></td>
-                <td>{a.thoiLuong}</td>
+                <td>{a.story}</td>
+                <td>{a.chapter}</td>
+                <td>{a.voice}</td>
+                <td><span className={`badge badge--${a.status}`}>{a.label}</span></td>
+                <td>{a.duration}</td>
                 <td>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Nghe</button>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Tạo lại</button>

@@ -21,7 +21,7 @@ interface PendingPost {
   createdAt: string;
 }
 
-export default function TrangAdminCongDong() {
+export default function AdminCommunityPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
   const [pending, setPending] = useState<PendingPost[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);

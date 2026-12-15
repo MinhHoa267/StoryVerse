@@ -6,18 +6,18 @@ import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 import { STORY_LIST, getCoverInitial } from "@/lib/mockStories";
 
-const MAU_TRANG_THAI: Record<string, "primary" | "success" | "warning"> = {
+const STATUS_BADGE: Record<string, "primary" | "success" | "warning"> = {
   "Đang ra": "primary",
   "Hoàn thành": "success",
   "Tạm ngưng": "warning",
 };
 
-export default function TrangAdminTruyen() {
+export default function AdminStoriesPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
   const [q, setQ] = useState("");
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
-  const ds = STORY_LIST.filter((t) => t.title.toLowerCase().includes(q.toLowerCase()));
+  const items = STORY_LIST.filter((t) => t.title.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <AdminShell active="stories" title="Quản lý truyện" user={user!} onLogout={logout}>
@@ -36,14 +36,14 @@ export default function TrangAdminTruyen() {
             <tr><th>Ảnh</th><th>Tên truyện</th><th>Tác giả</th><th>Thể loại</th><th>Chương</th><th>Trạng thái</th><th>Thao tác</th></tr>
           </thead>
           <tbody>
-            {ds.map((t) => (
+            {items.map((t) => (
               <tr key={t.slug}>
                 <td><div style={{ width: 32, height: 32, borderRadius: 8, background: t.coverColor, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{getCoverInitial(t.title)}</div></td>
                 <td>{t.title}</td>
                 <td>{t.author}</td>
                 <td>{t.genres.join(", ")}</td>
                 <td>{t.chapterCount}</td>
-                <td><span className={`badge badge--${MAU_TRANG_THAI[t.status]}`}>{t.status}</span></td>
+                <td><span className={`badge badge--${STATUS_BADGE[t.status]}`}>{t.status}</span></td>
                 <td>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Sửa</button>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Ẩn</button>

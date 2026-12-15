@@ -6,39 +6,39 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { TOKEN_STORAGE_KEY } from "@/lib/clientAuth";
 
-export default function TrangDangNhapAdmin() {
+export default function AdminLoginPage() {
   const router = useRouter();
-  const [diDanh, setDinhDanh] = useState("");
-  const [matKhau, setMatKhau] = useState("");
-  const [ghiNho, setGhiNho] = useState(false);
-  const [loi, setLoi] = useState<string | null>(null);
-  const [dangGui, setDangGui] = useState(false);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const xuLyDangNhap = async (e: FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    setLoi(null);
-    setDangGui(true);
+    setError(null);
+    setSubmitting(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: diDanh, password: matKhau, rememberMe: ghiNho }),
+        body: JSON.stringify({ identifier, password, rememberMe }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setLoi(data?.error?.message ?? "Đăng nhập thất bại.");
+        setError(data?.error?.message ?? "Đăng nhập thất bại.");
         return;
       }
       if (data.user.role !== "ADMIN") {
-        setLoi("Tài khoản này không có quyền quản trị (Admin).");
+        setError("Tài khoản này không có quyền quản trị (Admin).");
         return;
       }
       localStorage.setItem(TOKEN_STORAGE_KEY, data.accessToken);
       router.replace("/admin");
     } catch {
-      setLoi("Không thể kết nối tới máy chủ.");
+      setError("Không thể kết nối tới máy chủ.");
     } finally {
-      setDangGui(false);
+      setSubmitting(false);
     }
   };
 
@@ -60,29 +60,29 @@ export default function TrangDangNhapAdmin() {
       </div>
 
       <div className="auth-split__form-side">
-        <form className="auth-form" onSubmit={xuLyDangNhap}>
+        <form className="auth-form" onSubmit={handleLogin}>
           <h1>Đăng nhập quản trị</h1>
           <p className="subtitle">Chỉ dành cho tài khoản có vai trò Admin.</p>
 
-          {loi && <div className="error-banner">{loi}</div>}
+          {error && <div className="error-banner">{error}</div>}
 
           <div className="field">
             <label>Email / Tên đăng nhập</label>
-            <input value={diDanh} onChange={(e) => setDinhDanh(e.target.value)} placeholder="admin@truyenai.vn" required />
+            <input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="admin@truyenai.vn" required />
           </div>
           <div className="field">
             <label>Mật khẩu</label>
-            <input type="password" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} placeholder="••••••••" required />
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
           </div>
           <div className="field-row-between">
             <label className="checkbox-row" style={{ marginBottom: 0 }}>
-              <input type="checkbox" checked={ghiNho} onChange={(e) => setGhiNho(e.target.checked)} />
+              <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
               Ghi nhớ đăng nhập
             </label>
             <span className="link">Quên mật khẩu?</span>
           </div>
-          <button type="submit" className="btn btn--primary btn--block" disabled={dangGui}>
-            {dangGui ? "Đang đăng nhập…" : "Đăng nhập Admin"}
+          <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
+            {submitting ? "Đang đăng nhập…" : "Đăng nhập Admin"}
           </button>
         </form>
       </div>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
-interface NguoiDungAdmin {
+interface AdminUser {
   id: string;
   email: string;
   username: string;
@@ -15,20 +15,20 @@ interface NguoiDungAdmin {
   createdAt: string;
 }
 
-export default function TrangQuanLyNguoiDung() {
+export default function AdminUsersPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
   const [q, setQ] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [ds, setDs] = useState<NguoiDungAdmin[]>([]);
+  const [items, setItems] = useState<AdminUser[]>([]);
   const [totalPages, setTotalPages] = useState(1);
-  const [dangTaiDanhSach, setDangTaiDanhSach] = useState(false);
-  const [loi, setLoi] = useState<string | null>(null);
+  const [loadingList, setLoadingList] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const taiDanhSach = useCallback(async () => {
-    setDangTaiDanhSach(true);
-    setLoi(null);
+  const loadList = useCallback(async () => {
+    setLoadingList(true);
+    setError(null);
     try {
       const params = new URLSearchParams({ page: String(page), pageSize: "10" });
       if (q.trim()) params.set("q", q.trim());
@@ -37,20 +37,20 @@ export default function TrangQuanLyNguoiDung() {
       const res = await fetch(`/api/admin/users?${params}`, { headers: { Authorization: `Bearer ${getToken()}` } });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message ?? "Lỗi tải danh sách");
-      setDs(data.items);
+      setItems(data.items);
       setTotalPages(data.totalPages);
     } catch (e: any) {
-      setLoi(e.message ?? "Không tải được danh sách người dùng.");
+      setError(e.message ?? "Không tải được danh sách người dùng.");
     } finally {
-      setDangTaiDanhSach(false);
+      setLoadingList(false);
     }
   }, [page, q, role, status]);
 
   useEffect(() => {
-    if (ready) taiDanhSach();
-  }, [ready, taiDanhSach]);
+    if (ready) loadList();
+  }, [ready, loadList]);
 
-  const xuLyKhoaMoKhoa = async (u: NguoiDungAdmin) => {
+  const handleToggleLock = async (u: AdminUser) => {
     let reason: string | undefined;
     if (!u.isLocked) {
       reason = window.prompt(`Lý do khóa tài khoản "${u.displayName}"?`) ?? undefined;
@@ -66,23 +66,23 @@ export default function TrangQuanLyNguoiDung() {
       alert(data?.error?.message ?? "Thao tác thất bại.");
       return;
     }
-    taiDanhSach();
+    loadList();
   };
 
-  const xuLyDoiVaiTro = async (u: NguoiDungAdmin) => {
-    const vaiTroMoi = u.role === "ADMIN" ? "USER" : "ADMIN";
-    if (!window.confirm(`Đổi vai trò "${u.displayName}" thành ${vaiTroMoi}?`)) return;
+  const handleChangeRole = async (u: AdminUser) => {
+    const newRole = u.role === "ADMIN" ? "USER" : "ADMIN";
+    if (!window.confirm(`Đổi vai trò "${u.displayName}" thành ${newRole}?`)) return;
     const res = await fetch(`/api/admin/users/${u.id}/role`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
-      body: JSON.stringify({ role: vaiTroMoi }),
+      body: JSON.stringify({ role: newRole }),
     });
     const data = await res.json();
     if (!res.ok) {
       alert(data?.error?.message ?? "Thao tác thất bại.");
       return;
     }
-    taiDanhSach();
+    loadList();
   };
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
@@ -105,7 +105,7 @@ export default function TrangQuanLyNguoiDung() {
         </div>
       </div>
 
-      {loi && <div className="error-banner">{loi}</div>}
+      {error && <div className="error-banner">{error}</div>}
 
       <div className="table-card">
         <table className="data-table">
@@ -120,12 +120,12 @@ export default function TrangQuanLyNguoiDung() {
             </tr>
           </thead>
           <tbody>
-            {dangTaiDanhSach ? (
+            {loadingList ? (
               <tr><td colSpan={6} style={{ textAlign: "center", color: "var(--text-muted)" }}>Đang tải…</td></tr>
-            ) : ds.length === 0 ? (
+            ) : items.length === 0 ? (
               <tr><td colSpan={6} style={{ textAlign: "center", color: "var(--text-muted)" }}>Không có người dùng nào.</td></tr>
             ) : (
-              ds.map((u) => (
+              items.map((u) => (
                 <tr key={u.id}>
                   <td>{u.displayName}</td>
                   <td>{u.email}</td>
@@ -133,12 +133,12 @@ export default function TrangQuanLyNguoiDung() {
                   <td><span className={`badge ${u.isLocked ? "badge--danger" : "badge--success"}`}>{u.isLocked ? "Bị khóa" : "Hoạt động"}</span></td>
                   <td>{new Date(u.createdAt).toLocaleDateString("vi-VN")}</td>
                   <td>
-                    <button className="link" onClick={() => xuLyKhoaMoKhoa(u)} style={{ background: "none", border: "none", cursor: "pointer", marginRight: 10 }}>
+                    <button className="link" onClick={() => handleToggleLock(u)} style={{ background: "none", border: "none", cursor: "pointer", marginRight: 10 }}>
                       {u.isLocked ? "Mở khóa" : "Khóa"}
                     </button>
                     <button
                       className="link"
-                      onClick={() => xuLyDoiVaiTro(u)}
+                      onClick={() => handleChangeRole(u)}
                       disabled={u.id === user!.id}
                       title={u.id === user!.id ? "Không thể tự đổi vai trò của chính mình" : ""}
                       style={{ background: "none", border: "none", cursor: "pointer" }}

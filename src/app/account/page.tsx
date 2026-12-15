@@ -6,38 +6,38 @@ import { useState, type FormEvent } from "react";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 
-export default function TrangTaiKhoan() {
+export default function AccountPage() {
   const { loading, user, logout, ready } = useRequireAuth();
-  const [matKhauCu, setMatKhauCu] = useState("");
-  const [matKhauMoi, setMatKhauMoi] = useState("");
-  const [thongBao, setThongBao] = useState<{ loai: "loi" | "ok"; content: string } | null>(null);
-  const [dangGui, setDangGui] = useState(false);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [notice, setNotice] = useState<{ kind: "error" | "ok"; content: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
-  const chuCai = user!.displayName.trim()[0]?.toUpperCase() ?? "?";
+  const initial = user!.displayName.trim()[0]?.toUpperCase() ?? "?";
 
-  const xuLyDoiMatKhau = async (e: FormEvent) => {
+  const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
-    setThongBao(null);
-    setDangGui(true);
+    setNotice(null);
+    setSubmitting(true);
     try {
       const res = await fetch("/api/auth/change-password", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
-        body: JSON.stringify({ oldPassword: matKhauCu, newPassword: matKhauMoi }),
+        body: JSON.stringify({ oldPassword, newPassword }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setThongBao({ loai: "loi", content: data?.error?.message ?? "Đổi mật khẩu thất bại." });
+        setNotice({ kind: "error", content: data?.error?.message ?? "Đổi mật khẩu thất bại." });
         return;
       }
-      setThongBao({ loai: "ok", content: "Đổi mật khẩu thành công." });
-      setMatKhauCu("");
-      setMatKhauMoi("");
+      setNotice({ kind: "ok", content: "Đổi mật khẩu thành công." });
+      setOldPassword("");
+      setNewPassword("");
     } catch {
-      setThongBao({ loai: "loi", content: "Không thể kết nối tới máy chủ." });
+      setNotice({ kind: "error", content: "Không thể kết nối tới máy chủ." });
     } finally {
-      setDangGui(false);
+      setSubmitting(false);
     }
   };
 
@@ -48,7 +48,7 @@ export default function TrangTaiKhoan() {
         <div className="account-cover" />
         <div className="account-head">
           <div className="account-head__left">
-            <div className="account-head__avatar">{chuCai}</div>
+            <div className="account-head__avatar">{initial}</div>
             <div>
               <h2>{user!.displayName}</h2>
               <p>
@@ -100,20 +100,20 @@ export default function TrangTaiKhoan() {
 
             <div className="panel">
               <h3>Đổi mật khẩu</h3>
-              {thongBao && (
-                <div className={thongBao.loai === "ok" ? "success-banner" : "error-banner"}>{thongBao.content}</div>
+              {notice && (
+                <div className={notice.kind === "ok" ? "success-banner" : "error-banner"}>{notice.content}</div>
               )}
-              <form onSubmit={xuLyDoiMatKhau}>
+              <form onSubmit={handleChangePassword}>
                 <div className="field">
                   <label>Mật khẩu cũ</label>
-                  <input type="password" value={matKhauCu} onChange={(e) => setMatKhauCu(e.target.value)} required />
+                  <input type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} required />
                 </div>
                 <div className="field">
                   <label>Mật khẩu mới</label>
-                  <input type="password" value={matKhauMoi} onChange={(e) => setMatKhauMoi(e.target.value)} required minLength={8} />
+                  <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} />
                 </div>
-                <button type="submit" className="btn btn--primary" disabled={dangGui}>
-                  {dangGui ? "Đang lưu…" : "Đổi mật khẩu"}
+                <button type="submit" className="btn btn--primary" disabled={submitting}>
+                  {submitting ? "Đang lưu…" : "Đổi mật khẩu"}
                 </button>
               </form>
             </div>

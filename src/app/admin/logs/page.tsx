@@ -4,15 +4,15 @@
 import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
-const LOG_MAU = [
-  { thoiGian: "2026-10-20 09:10", admin: "admin", hanhDong: "Duyệt bài", doiTuong: "Post #210", lyDo: "Đúng quy tắc" },
-  { thoiGian: "2026-10-21 09:11", admin: "mod.linh", hanhDong: "Khóa tài khoản", doiTuong: "User @spam01", lyDo: "Vi phạm QT-01" },
-  { thoiGian: "2026-10-22 09:12", admin: "admin", hanhDong: "Sửa quy tắc", doiTuong: "QT-03", lyDo: "Cập nhật mức xử lý" },
-  { thoiGian: "2026-10-23 09:13", admin: "mod.linh", hanhDong: "Xóa bình luận", doiTuong: "Cmt #877", lyDo: "Spam" },
-  { thoiGian: "2026-10-24 09:14", admin: "admin", hanhDong: "Duyệt bài", doiTuong: "Post #211", lyDo: "Đúng quy tắc" },
+const SAMPLE_LOGS = [
+  { time: "2026-10-20 09:10", admin: "admin", action: "Duyệt bài", target: "Post #210", reason: "Đúng quy tắc" },
+  { time: "2026-10-21 09:11", admin: "mod.linh", action: "Khóa tài khoản", target: "User @spam01", reason: "Vi phạm QT-01" },
+  { time: "2026-10-22 09:12", admin: "admin", action: "Sửa quy tắc", target: "QT-03", reason: "Cập nhật mức xử lý" },
+  { time: "2026-10-23 09:13", admin: "mod.linh", action: "Xóa bình luận", target: "Cmt #877", reason: "Spam" },
+  { time: "2026-10-24 09:14", admin: "admin", action: "Duyệt bài", target: "Post #211", reason: "Đúng quy tắc" },
 ];
 
-export default function TrangNhatKyAdmin() {
+export default function AdminLogsPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
@@ -31,13 +31,13 @@ export default function TrangNhatKyAdmin() {
         <table className="data-table">
           <thead><tr><th>Thời gian</th><th>Admin</th><th>Hành động</th><th>Đối tượng</th><th>Lý do</th></tr></thead>
           <tbody>
-            {LOG_MAU.map((l, i) => (
+            {SAMPLE_LOGS.map((l, i) => (
               <tr key={i}>
-                <td>{l.thoiGian}</td>
+                <td>{l.time}</td>
                 <td>{l.admin}</td>
-                <td>{l.hanhDong}</td>
-                <td>{l.doiTuong}</td>
-                <td>{l.lyDo}</td>
+                <td>{l.action}</td>
+                <td>{l.target}</td>
+                <td>{l.reason}</td>
               </tr>
             ))}
           </tbody>

@@ -7,19 +7,19 @@ import { useEffect, useState } from "react";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../_components/AdminShell";
 
-const HOAT_DONG_TUAN = [40, 55, 35, 62, 50, 78, 45];
-const NGAY = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const WEEKLY_ACTIVITY = [40, 55, 35, 62, 50, 78, 45];
+const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-export default function TrangAdminDashboard() {
+export default function AdminDashboardPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
-  const [soNguoiDung, setSoNguoiDung] = useState<number | null>(null);
+  const [userCount, setUserCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (!ready) return;
     fetch("/api/admin/users?pageSize=1", { headers: { Authorization: `Bearer ${getToken()}` } })
       .then((r) => r.json())
-      .then((d) => setSoNguoiDung(d.total))
-      .catch(() => setSoNguoiDung(null));
+      .then((d) => setUserCount(d.total))
+      .catch(() => setUserCount(null));
   }, [ready]);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
@@ -29,7 +29,7 @@ export default function TrangAdminDashboard() {
       <div className="stat-grid">
         <div className="stat-card">
           <div className="stat-card__label">Người dùng</div>
-          <div className="stat-card__value">{soNguoiDung ?? "…"}</div>
+          <div className="stat-card__value">{userCount ?? "…"}</div>
           <span className="badge badge--success">dữ liệu thật</span>
         </div>
         <div className="stat-card">
@@ -53,7 +53,7 @@ export default function TrangAdminDashboard() {
         <div className="table-card" style={{ padding: 20 }}>
           <h3 style={{ marginTop: 0 }}>Hoạt động hệ thống (minh họa)</h3>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 160 }}>
-            {HOAT_DONG_TUAN.map((v, i) => (
+            {WEEKLY_ACTIVITY.map((v, i) => (
               <div key={i} style={{ flex: 1, textAlign: "center" }}>
                 <div
                   style={{
@@ -63,7 +63,7 @@ export default function TrangAdminDashboard() {
                     marginBottom: 8,
                   }}
                 />
-                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{NGAY[i]}</span>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{WEEKDAYS[i]}</span>
               </div>
             ))}
           </div>

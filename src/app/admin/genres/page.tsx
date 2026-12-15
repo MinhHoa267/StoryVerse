@@ -5,12 +5,12 @@ import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 import { STORY_LIST } from "@/lib/mockStories";
 
-export default function TrangAdminTheLoai() {
+export default function AdminGenresPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
-  const dem = new Map<string, number>();
-  STORY_LIST.forEach((t) => t.genres.forEach((tl) => dem.set(tl, (dem.get(tl) ?? 0) + 1)));
+  const counts = new Map<string, number>();
+  STORY_LIST.forEach((t) => t.genres.forEach((g) => counts.set(g, (counts.get(g) ?? 0) + 1)));
 
   return (
     <AdminShell active="genres" title="Quản lý thể loại" user={user!} onLogout={logout}>
@@ -25,10 +25,10 @@ export default function TrangAdminTheLoai() {
         <table className="data-table">
           <thead><tr><th>Tên thể loại</th><th>Số truyện</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
           <tbody>
-            {Array.from(dem.entries()).map(([tl, so]) => (
-              <tr key={tl}>
-                <td>{tl}</td>
-                <td>{so}</td>
+            {Array.from(counts.entries()).map(([g, count]) => (
+              <tr key={g}>
+                <td>{g}</td>
+                <td>{count}</td>
                 <td>1/09/2026</td>
                 <td>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Sửa</button>
