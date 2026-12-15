@@ -6,7 +6,7 @@ import { TOKEN_STORAGE_KEY, useUser } from "@/lib/clientAuth";
 import { SiteNavbar } from "./_components/SiteNavbar";
 import { STORY_LIST, getCoverInitial } from "@/lib/mockStories";
 
-export default function TrangHome() {
+export default function HomePage() {
   const { loading, user, setUser, logout } = useUser();
 
   // Trong lúc đang kiểm tra token, hiển thị màn hình chờ ngắn gọn
@@ -20,15 +20,15 @@ export default function TrangHome() {
 
   // Chưa đăng nhập -> hiển thị form đăng nhập
   if (!user) {
-    return <ManHinhDangNhap onDangNhapThanhCong={(u) => setUser(u)} />;
+    return <LoginScreen onLoginSuccess={(u) => setUser(u)} />;
   }
 
   // Đã đăng nhập -> hiển thị trang chủ
-  return <ManHinhHome user={user} onLogout={logout} />;
+  return <HomeScreen user={user} onLogout={logout} />;
 }
 
 // ===================== Login screen (shown when there's no token yet) =====================
-function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any) => void }) {
+function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
   const [identifier, setIdentifier] = useState(""); // Email or username entered by the user
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -61,7 +61,7 @@ function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any
         return;
       }
       localStorage.setItem(TOKEN_STORAGE_KEY, data.accessToken);
-      onDangNhapThanhCong(data.user);
+      onLoginSuccess(data.user);
     } catch {
       setFormError("Couldn't connect to the server. Check your connection and try again.");
     } finally {
@@ -140,13 +140,13 @@ function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any
 }
 
 // ===================== Màn hình Home (hiển thị sau khi đăng nhập) =====================
-function ManHinhHome({ user, onLogout }: { user: any; onLogout: () => void }) {
-  const moiCapNhat = STORY_LIST.slice(0, 5);
+function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
+  const recentlyUpdated = STORY_LIST.slice(0, 5);
   const coverChips = STORY_LIST.slice(0, 3);
 
   return (
     <div className="page">
-      <SiteNavbar user={user} active="trang-chu" onLogout={onLogout} />
+      <SiteNavbar user={user} active="home" onLogout={onLogout} />
 
       <main className="container">
         <section className="hero-banner">
@@ -184,25 +184,25 @@ function ManHinhHome({ user, onLogout }: { user: any; onLogout: () => void }) {
           </Link>
         </h2>
         <div className="story-grid">
-          {moiCapNhat.map((truyen) => (
-            <article className="story-card" key={truyen.slug}>
-              <div className="story-card__cover" style={{ background: truyen.coverColor }}>
-                {truyen.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
-                {getCoverInitial(truyen.title)}
+          {recentlyUpdated.map((story) => (
+            <article className="story-card" key={story.slug}>
+              <div className="story-card__cover" style={{ background: story.coverColor }}>
+                {story.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
+                {getCoverInitial(story.title)}
               </div>
               <div className="story-card__body">
-                <h3 className="story-card__title">{truyen.title}</h3>
+                <h3 className="story-card__title">{story.title}</h3>
                 <p className="story-card__author">
-                  {truyen.author} · {truyen.genres[0]}
+                  {story.author} · {story.genres[0]}
                 </p>
                 <p className="story-card__rating">
-                  ★ {truyen.rating.toFixed(1)} · {truyen.chapterCount} chương
+                  ★ {story.rating.toFixed(1)} · {story.chapterCount} chương
                 </p>
                 <div className="story-card__actions">
-                  <Link href={`/stories/${truyen.slug}`} className="btn btn--sm btn--primary">
+                  <Link href={`/stories/${story.slug}`} className="btn btn--sm btn--primary">
                     Đọc tiếp
                   </Link>
-                  <Link href={`/listen/${truyen.slug}`} className="btn btn--sm">
+                  <Link href={`/listen/${story.slug}`} className="btn btn--sm">
                     🎧 Nghe AI
                   </Link>
                 </div>

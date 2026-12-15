@@ -248,12 +248,12 @@ input, select, textarea { font-family: inherit; }
 .theme-tabs { display: flex; gap: 6px; }
 .theme-tabs button { flex: 1; padding: 7px 0; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 12.5px; cursor: pointer; }
 .theme-tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-.reader--sang .reader-article { background: #fff; }
+.reader--light .reader-article { background: #fff; }
 .reader--sepia { background: #f5ecd9; }
 .reader--sepia .reader-article { color: #3b2f1c; }
-.reader--toi { background: #15161c; color: #d7d7df; }
-.reader--toi .reader-top { background: #1d1e26; border-color: #2b2c36; }
-.reader--toi .reader-side { background: #1d1e26; border-color: #2b2c36; }
+.reader--dark { background: #15161c; color: #d7d7df; }
+.reader--dark .reader-top { background: #1d1e26; border-color: #2b2c36; }
+.reader--dark .reader-side { background: #1d1e26; border-color: #2b2c36; }
 
 /* ===== Trang nghe truyện (audio player) ===== */
 .listen-layout { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: flex-start; }

@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { getToken, type User } from "@/lib/clientAuth";
 
 const NAV_LINKS = [
-  { href: "/", label: "Trang chủ", key: "trang-chu" },
+  { href: "/", label: "Trang chủ", key: "home" },
   { href: "/stories", label: "Truyện", key: "stories" },
   { href: "/genres", label: "Thể loại", key: "genres" },
   { href: "/community", label: "Cộng đồng", key: "community" },
