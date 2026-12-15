@@ -2,7 +2,7 @@
 
 // Quản lý người dùng (AD-06) — GỌI THẬT API /api/admin/users (list + khóa/mở khóa + đổi vai trò).
 import { useCallback, useEffect, useState } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
 interface NguoiDungAdmin {
@@ -16,7 +16,7 @@ interface NguoiDungAdmin {
 }
 
 export default function TrangQuanLyNguoiDung() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap(true);
+  const { loading, user, logout, ready } = useRequireAuth(true);
   const [q, setQ] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
@@ -34,7 +34,7 @@ export default function TrangQuanLyNguoiDung() {
       if (q.trim()) params.set("q", q.trim());
       if (role) params.set("role", role);
       if (status) params.set("status", status);
-      const res = await fetch(`/api/admin/users?${params}`, { headers: { Authorization: `Bearer ${layToken()}` } });
+      const res = await fetch(`/api/admin/users?${params}`, { headers: { Authorization: `Bearer ${getToken()}` } });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message ?? "Lỗi tải danh sách");
       setDs(data.items);
@@ -47,8 +47,8 @@ export default function TrangQuanLyNguoiDung() {
   }, [page, q, role, status]);
 
   useEffect(() => {
-    if (sanSang) taiDanhSach();
-  }, [sanSang, taiDanhSach]);
+    if (ready) taiDanhSach();
+  }, [ready, taiDanhSach]);
 
   const xuLyKhoaMoKhoa = async (u: NguoiDungAdmin) => {
     let reason: string | undefined;
@@ -58,7 +58,7 @@ export default function TrangQuanLyNguoiDung() {
     }
     const res = await fetch(`/api/admin/users/${u.id}/status`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${layToken()}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
       body: JSON.stringify({ locked: !u.isLocked, reason }),
     });
     const data = await res.json();
@@ -74,7 +74,7 @@ export default function TrangQuanLyNguoiDung() {
     if (!window.confirm(`Đổi vai trò "${u.displayName}" thành ${vaiTroMoi}?`)) return;
     const res = await fetch(`/api/admin/users/${u.id}/role`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${layToken()}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
       body: JSON.stringify({ role: vaiTroMoi }),
     });
     const data = await res.json();
@@ -85,10 +85,10 @@ export default function TrangQuanLyNguoiDung() {
     taiDanhSach();
   };
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="nguoi-dung" title="Quản lý người dùng" nguoiDung={nguoiDung!} onDangXuat={dangXuat}>
+    <AdminShell active="nguoi-dung" title="Quản lý người dùng" user={user!} onDangXuat={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm tên, email…" value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} style={{ minWidth: 220 }} />
@@ -139,8 +139,8 @@ export default function TrangQuanLyNguoiDung() {
                     <button
                       className="link"
                       onClick={() => xuLyDoiVaiTro(u)}
-                      disabled={u.id === nguoiDung!.id}
-                      title={u.id === nguoiDung!.id ? "Không thể tự đổi vai trò của chính mình" : ""}
+                      disabled={u.id === user!.id}
+                      title={u.id === user!.id ? "Không thể tự đổi vai trò của chính mình" : ""}
                       style={{ background: "none", border: "none", cursor: "pointer" }}
                     >
                       Vai trò

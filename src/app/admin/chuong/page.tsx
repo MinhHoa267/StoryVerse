@@ -1,7 +1,7 @@
 "use client";
 
 // Quản lý chương — giao diện tĩnh theo thiết kế Figma (chưa có API /api/admin/chapters thật).
-import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
 const CHUONG_MAU = [
@@ -18,11 +18,11 @@ const CHUONG_MAU = [
 ];
 
 export default function TrangAdminChuong() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap(true);
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  const { loading, user, logout, ready } = useRequireAuth(true);
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="chuong" title="Quản lý chương" nguoiDung={nguoiDung!} onDangXuat={dangXuat}>
+    <AdminShell active="chuong" title="Quản lý chương" user={user!} onDangXuat={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm chương…" style={{ minWidth: 220 }} />

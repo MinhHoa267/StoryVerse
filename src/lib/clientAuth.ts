@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export interface NguoiDung {
+export interface User {
   id: string;
   email: string;
   username: string;
@@ -16,22 +16,22 @@ export interface NguoiDung {
 }
 
 // Khóa dùng để lưu access token vào localStorage của trình duyệt
-export const KHOA_LUU_TOKEN = "truyenai_access_token";
+export const TOKEN_STORAGE_KEY = "truyenai_access_token";
 
-export function layToken(): string | null {
+export function getToken(): string | null {
   if (typeof window === "undefined") return null; // Next.js có render ở server, lúc đó chưa có localStorage
-  return localStorage.getItem(KHOA_LUU_TOKEN);
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
 }
 
 // Hook: trả về trạng thái đăng nhập hiện tại + hàm đăng xuất.
-// dangTai = true trong lúc đang kiểm tra token lần đầu (tránh nháy màn hình).
-export function useNguoiDung() {
-  const [dangTai, setDangTai] = useState(true);
-  const [nguoiDung, setNguoiDung] = useState<NguoiDung | null>(null);
+// loading = true trong lúc đang kiểm tra token lần đầu (tránh nháy màn hình).
+export function useUser() {
+  const [loading, setDangTai] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
-    const kiemTra = async () => {
-      const token = layToken();
+    const checkAuth = async () => {
+      const token = getToken();
       if (!token) {
         setDangTai(false);
         return;
@@ -40,9 +40,9 @@ export function useNguoiDung() {
         const res = await fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } });
         if (res.ok) {
           const data = await res.json();
-          setNguoiDung(data.user);
+          setUser(data.user);
         } else {
-          localStorage.removeItem(KHOA_LUU_TOKEN);
+          localStorage.removeItem(TOKEN_STORAGE_KEY);
         }
       } catch {
         // Mất mạng / server chưa chạy -> coi như chưa đăng nhập, không chặn giao diện
@@ -50,42 +50,42 @@ export function useNguoiDung() {
         setDangTai(false);
       }
     };
-    kiemTra();
+    checkAuth();
   }, []);
 
-  const dangXuat = async () => {
-    const token = layToken();
+  const logout = async () => {
+    const token = getToken();
     try {
       await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
     } catch {
       // Dù lỗi mạng vẫn cứ đăng xuất ở phía trình duyệt
     }
-    localStorage.removeItem(KHOA_LUU_TOKEN);
-    setNguoiDung(null);
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    setUser(null);
   };
 
-  return { dangTai, nguoiDung, setNguoiDung, dangXuat };
+  return { loading, user, setUser, logout };
 }
 
 // Hook dùng ở các trang BẮT BUỘC phải đăng nhập mới xem được (Thư viện, Cộng đồng,
 // Tài khoản, toàn bộ trang /admin/*...). Tự động điều hướng về trang chủ nếu chưa đăng
 // nhập, hoặc nếu trang yêu cầu quyền Admin mà người dùng không phải Admin.
-// "sanSang" chỉ true khi đã qua hết kiểm tra -> trang mới nên render nội dung thật.
-export function useYeuCauDangNhap(chiDanhChoAdmin = false) {
-  const { dangTai, nguoiDung, dangXuat } = useNguoiDung();
+// "ready" chỉ true khi đã qua hết kiểm tra -> trang mới nên render nội dung thật.
+export function useRequireAuth(adminOnly = false) {
+  const { loading, user, logout } = useUser();
   const router = useRouter();
 
   useEffect(() => {
-    if (dangTai) return; // còn đang kiểm tra, chưa biết kết quả
-    if (!nguoiDung) {
+    if (loading) return; // còn đang kiểm tra, chưa biết kết quả
+    if (!user) {
       router.replace("/"); // chưa đăng nhập -> về trang đăng nhập
       return;
     }
-    if (chiDanhChoAdmin && nguoiDung.role !== "ADMIN") {
+    if (adminOnly && user.role !== "ADMIN") {
       router.replace("/"); // không phải Admin -> không cho vào trang quản trị
     }
-  }, [dangTai, nguoiDung, chiDanhChoAdmin, router]);
+  }, [loading, user, adminOnly, router]);
 
-  const sanSang = !dangTai && !!nguoiDung && (!chiDanhChoAdmin || nguoiDung.role === "ADMIN");
-  return { dangTai, nguoiDung, dangXuat, sanSang };
+  const ready = !loading && !!user && (!adminOnly || user.role === "ADMIN");
+  return { loading, user, logout, ready };
 }

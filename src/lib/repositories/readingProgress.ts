@@ -2,7 +2,7 @@
 // reading/listening where you left off, across reload / re-login / devices,
 // and keep the playback position when switching AI voice mid-listen).
 import { randomUUID } from "node:crypto";
-import { chonKetNoi, type CoSoDuLieu } from "../db";
+import { pickConnection, type Database } from "../db";
 
 export type ProgressKind = "read" | "listen";
 
@@ -23,10 +23,10 @@ export async function upsertProgress(
   storySlug: string,
   kind: ProgressKind,
   data: { chapterNo: number; positionSeconds?: number; voice?: string | null },
-  tx?: CoSoDuLieu,
+  tx?: Database,
 ): Promise<ReadingProgressRow> {
-  const db = await chonKetNoi(tx);
-  const rows = await db.truyVan<ReadingProgressRow>(
+  const db = await pickConnection(tx);
+  const rows = await db.query<ReadingProgressRow>(
     `INSERT INTO reading_progress (id, user_id, story_slug, kind, chapter_no, position_seconds, voice)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (user_id, story_slug, kind) DO UPDATE SET
@@ -45,10 +45,10 @@ export async function getProgress(
   userId: string,
   storySlug: string,
   kind: ProgressKind,
-  tx?: CoSoDuLieu,
+  tx?: Database,
 ): Promise<ReadingProgressRow | undefined> {
-  const db = await chonKetNoi(tx);
-  const rows = await db.truyVan<ReadingProgressRow>(
+  const db = await pickConnection(tx);
+  const rows = await db.query<ReadingProgressRow>(
     `SELECT * FROM reading_progress WHERE user_id = $1 AND story_slug = $2 AND kind = $3`,
     [userId, storySlug, kind],
   );
@@ -59,16 +59,16 @@ export async function getProgress(
 export async function listProgress(
   userId: string,
   kind?: ProgressKind,
-  tx?: CoSoDuLieu,
+  tx?: Database,
 ): Promise<ReadingProgressRow[]> {
-  const db = await chonKetNoi(tx);
+  const db = await pickConnection(tx);
   if (kind) {
-    return db.truyVan<ReadingProgressRow>(
+    return db.query<ReadingProgressRow>(
       `SELECT * FROM reading_progress WHERE user_id = $1 AND kind = $2 ORDER BY updated_at DESC`,
       [userId, kind],
     );
   }
-  return db.truyVan<ReadingProgressRow>(
+  return db.query<ReadingProgressRow>(
     `SELECT * FROM reading_progress WHERE user_id = $1 ORDER BY updated_at DESC`,
     [userId],
   );
@@ -79,10 +79,10 @@ export async function deleteProgress(
   userId: string,
   storySlug: string,
   kind: ProgressKind,
-  tx?: CoSoDuLieu,
+  tx?: Database,
 ): Promise<void> {
-  const db = await chonKetNoi(tx);
-  await db.truyVan(`DELETE FROM reading_progress WHERE user_id = $1 AND story_slug = $2 AND kind = $3`, [
+  const db = await pickConnection(tx);
+  await db.query(`DELETE FROM reading_progress WHERE user_id = $1 AND story_slug = $2 AND kind = $3`, [
     userId,
     storySlug,
     kind,
@@ -90,7 +90,7 @@ export async function deleteProgress(
 }
 
 // Clears all history for the user ("Xóa tất cả ›" link in the library UI)
-export async function clearAllProgress(userId: string, tx?: CoSoDuLieu): Promise<void> {
-  const db = await chonKetNoi(tx);
-  await db.truyVan(`DELETE FROM reading_progress WHERE user_id = $1`, [userId]);
+export async function clearAllProgress(userId: string, tx?: Database): Promise<void> {
+  const db = await pickConnection(tx);
+  await db.query(`DELETE FROM reading_progress WHERE user_id = $1`, [userId]);
 }

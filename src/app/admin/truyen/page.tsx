@@ -2,9 +2,9 @@
 
 // Quản lý truyện — giao diện tĩnh theo thiết kế Figma (chưa có API /api/admin/stories thật).
 import { useState } from "react";
-import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
-import { DANH_SACH_TRUYEN, chuCaiBia } from "@/lib/mockStories";
+import { STORY_LIST, getCoverInitial } from "@/lib/mockStories";
 
 const MAU_TRANG_THAI: Record<string, "primary" | "success" | "warning"> = {
   "Đang ra": "primary",
@@ -13,14 +13,14 @@ const MAU_TRANG_THAI: Record<string, "primary" | "success" | "warning"> = {
 };
 
 export default function TrangAdminTruyen() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap(true);
+  const { loading, user, logout, ready } = useRequireAuth(true);
   const [q, setQ] = useState("");
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
-  const ds = DANH_SACH_TRUYEN.filter((t) => t.tieuDe.toLowerCase().includes(q.toLowerCase()));
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
+  const ds = STORY_LIST.filter((t) => t.title.toLowerCase().includes(q.toLowerCase()));
 
   return (
-    <AdminShell active="truyen" title="Quản lý truyện" nguoiDung={nguoiDung!} onDangXuat={dangXuat}>
+    <AdminShell active="truyen" title="Quản lý truyện" user={user!} onDangXuat={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm tên truyện, tác giả…" value={q} onChange={(e) => setQ(e.target.value)} style={{ minWidth: 220 }} />
@@ -38,12 +38,12 @@ export default function TrangAdminTruyen() {
           <tbody>
             {ds.map((t) => (
               <tr key={t.slug}>
-                <td><div style={{ width: 32, height: 32, borderRadius: 8, background: t.mauNen, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{chuCaiBia(t.tieuDe)}</div></td>
-                <td>{t.tieuDe}</td>
-                <td>{t.tacGia}</td>
-                <td>{t.theLoai.join(", ")}</td>
-                <td>{t.soChuong}</td>
-                <td><span className={`badge badge--${MAU_TRANG_THAI[t.trangThai]}`}>{t.trangThai}</span></td>
+                <td><div style={{ width: 32, height: 32, borderRadius: 8, background: t.coverColor, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{getCoverInitial(t.title)}</div></td>
+                <td>{t.title}</td>
+                <td>{t.author}</td>
+                <td>{t.genres.join(", ")}</td>
+                <td>{t.chapterCount}</td>
+                <td><span className={`badge badge--${MAU_TRANG_THAI[t.status]}`}>{t.status}</span></td>
                 <td>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Sửa</button>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Ẩn</button>

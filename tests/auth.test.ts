@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { layHopThuDi } from "@/lib/mailer";
-import { layCoSoDuLieu } from "@/lib/db";
+import { getOutbox } from "@/lib/mailer";
+import { getDatabase } from "@/lib/db";
 import { goiApi, taoQuanTri, khoiTaoLaiDb, dangKyNguoiDung, routes, validUser } from "./helpers";
 
 beforeEach(khoiTaoLaiDb);
@@ -21,7 +21,7 @@ describe("U-01 Register", () => {
   });
   it("lưu mật khẩu dạng hash bcrypt", async () => {
     await dangKyNguoiDung();
-    const row = (await (await layCoSoDuLieu()).truyVan<{ h: string }>("SELECT password_hash h FROM users"))[0];
+    const row = (await (await getDatabase()).query<{ h: string }>("SELECT password_hash h FROM users"))[0];
     expect(row.h).toMatch(/^\$2[aby]\$/);
     expect(row.h).not.toContain(validUser.password);
   });
@@ -83,13 +83,13 @@ describe("U-02 Login", () => {
     expect(r.body.refreshToken).toBeTruthy();
   });
   it("tài khoản bị khóa -> 403 ACCOUNT_LOCKED (mật khẩu đúng)", async () => {
-    await (await layCoSoDuLieu()).truyVan("UPDATE users SET is_locked=TRUE");
+    await (await getDatabase()).query("UPDATE users SET is_locked=TRUE");
     const r = await dangNhapApi("member1", validUser.password);
     expect(r.status).toBe(403);
     expect(r.body.error.code).toBe("ACCOUNT_LOCKED");
   });
   it("tài khoản khóa + sai mật khẩu -> 401 (không lộ trạng thái khóa)", async () => {
-    await (await layCoSoDuLieu()).truyVan("UPDATE users SET is_locked=TRUE");
+    await (await getDatabase()).query("UPDATE users SET is_locked=TRUE");
     expect((await dangNhapApi("member1", "WrongPass1")).status).toBe(401);
   });
   it("Admin đăng nhập -> redirect Dashboard", async () => {
@@ -140,14 +140,14 @@ describe("U-03 Logout & refresh token", () => {
   it("refresh hết hạn -> 401", async () => {
     await dangKyNguoiDung();
     const l = await dangNhapApi("member1", validUser.password, true);
-    await (await layCoSoDuLieu()).truyVan("UPDATE sessions SET refresh_expires_at=$1", [new Date(Date.now() - 1000)]);
+    await (await getDatabase()).query("UPDATE sessions SET refresh_expires_at=$1", [new Date(Date.now() - 1000)]);
     const r = await goiApi(routes.refresh.POST, { method: "POST", body: { refreshToken: l.body.refreshToken } });
     expect(r.status).toBe(401);
   });
   it("refresh bị từ chối khi tài khoản bị khóa", async () => {
     await dangKyNguoiDung();
     const l = await dangNhapApi("member1", validUser.password, true);
-    await (await layCoSoDuLieu()).truyVan("UPDATE users SET is_locked=TRUE");
+    await (await getDatabase()).query("UPDATE users SET is_locked=TRUE");
     const r = await goiApi(routes.refresh.POST, { method: "POST", body: { refreshToken: l.body.refreshToken } });
     expect(r.status).toBe(403);
   });
@@ -212,15 +212,15 @@ describe("U-05 Reset Password", () => {
   it("email tồn tại: gửi mail chứa link + token", async () => {
     const r = await quenMkApi("member@example.com");
     expect(r.status).toBe(200);
-    expect(layHopThuDi()).toHaveLength(1);
-    expect(layHopThuDi()[0].body).toContain(r.body.devResetToken);
+    expect(getOutbox()).toHaveLength(1);
+    expect(getOutbox()[0].body).toContain(r.body.devResetToken);
   });
   it("email không tồn tại: cùng thông báo, không gửi mail (chống dò email)", async () => {
     const ok = await quenMkApi("member@example.com");
     const no = await quenMkApi("ghost@example.com");
     expect(no.status).toBe(200);
     expect(no.body.message).toBe(ok.body.message);
-    expect(layHopThuDi()).toHaveLength(1);
+    expect(getOutbox()).toHaveLength(1);
     expect(no.body.devResetToken).toBeUndefined();
   });
   it("đặt lại thành công, token chỉ dùng được 1 lần", async () => {
@@ -234,7 +234,7 @@ describe("U-05 Reset Password", () => {
   it("token sai / hết hạn -> 400", async () => {
     expect((await datLaiMkApi("x".repeat(40), "BrandNew123")).status).toBe(400);
     const { body } = await quenMkApi("member@example.com");
-    await (await layCoSoDuLieu()).truyVan("UPDATE password_reset_tokens SET expires_at=$1", [new Date(Date.now() - 1000)]);
+    await (await getDatabase()).query("UPDATE password_reset_tokens SET expires_at=$1", [new Date(Date.now() - 1000)]);
     expect((await datLaiMkApi(body.devResetToken, "BrandNew123")).status).toBe(400);
   });
   it("yêu cầu mới vô hiệu token cũ", async () => {
@@ -256,7 +256,7 @@ describe("U-05 Reset Password", () => {
   });
   it("token trong DB chỉ lưu dạng hash", async () => {
     const { body } = await quenMkApi("member@example.com");
-    const row = (await (await layCoSoDuLieu()).truyVan<{ h: string }>("SELECT token_hash h FROM password_reset_tokens"))[0];
+    const row = (await (await getDatabase()).query<{ h: string }>("SELECT token_hash h FROM password_reset_tokens"))[0];
     expect(row.h).not.toBe(body.devResetToken);
   });
 });

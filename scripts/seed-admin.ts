@@ -1,6 +1,6 @@
 // ===== Script tạo tài khoản Admin đầu tiên (chạy bằng: npm run seed:admin) =====
-import { bamMatKhau } from "../src/lib/password"; // Băm mật khẩu
-import { dongCoSoDuLieu } from "../src/lib/db"; // Đóng kết nối khi xong để script thoát được
+import { hashPassword } from "../src/lib/password"; // Băm mật khẩu
+import { closeDatabase } from "../src/lib/db"; // Đóng kết nối khi xong để script thoát được
 import * as users from "../src/lib/repositories/users"; // Thao tác bảng users
 
 // Tạo (hoặc nâng quyền) tài khoản Admin đầu tiên: npm run seed:admin
@@ -10,16 +10,16 @@ async function chayChinh() {
   const username = process.env.ADMIN_USERNAME ?? "admin";
   const password = process.env.ADMIN_PASSWORD ?? "Admin12345";
   // Kiểm tra email này đã có tài khoản chưa
-  const existing = await users.timTheoEmail(email);
+  const existing = await users.findByEmail(email);
   if (existing) {
     // Đã có -> chỉ nâng lên ADMIN
-    await users.datVaiTro(existing.id, "ADMIN");
+    await users.setRole(existing.id, "ADMIN");
     console.log(`Đã nâng quyền ADMIN cho ${email}`);
   } else {
     // Chưa có -> tạo mới với vai trò ADMIN
-    await users.taoNguoiDung({
+    await users.createUser({
       email, username, displayName: "Administrator",
-      passwordHash: await bamMatKhau(password), role: "ADMIN",
+      passwordHash: await hashPassword(password), role: "ADMIN",
     });
     console.log(`Đã tạo Admin: ${email} / ${username}`);
   }
@@ -28,4 +28,4 @@ async function chayChinh() {
 chayChinh()
   .catch((e) => { console.error(e); process.exit(1); })
   // Dù thành công hay lỗi đều đóng kết nối DB (nếu không, tiến trình Node sẽ treo vì pool còn mở)
-  .finally(() => dongCoSoDuLieu());
+  .finally(() => closeDatabase());

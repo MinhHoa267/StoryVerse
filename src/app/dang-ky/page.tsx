@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { KHOA_LUU_TOKEN } from "@/lib/clientAuth";
+import { TOKEN_STORAGE_KEY } from "@/lib/clientAuth";
 
 // Mirrors the server's registerSchema (src/lib/validation.ts) so the user
 // gets the same feedback instantly, without waiting for a round trip.
@@ -92,7 +92,7 @@ export default function RegisterPage() {
         return;
       }
       // Registration automatically logs the user in (the response includes an accessToken)
-      localStorage.setItem(KHOA_LUU_TOKEN, data.accessToken);
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.accessToken);
       router.replace("/");
     } catch {
       setFormError("Couldn't connect to the server. Check your connection and try again.");

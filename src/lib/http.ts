@@ -1,22 +1,22 @@
 // ===== Tiện ích HTTP: trả JSON, đọc JSON, xử lý lỗi cho các route =====
-import { AppError, loiYeuCauSai } from "./errors"; // Lỗi nghiệp vụ
+import { AppError, badRequestError } from "./errors"; // Lỗi nghiệp vụ
 
 // Trả về response JSON với mã trạng thái (mặc định 200)
-export const traJson = (data: unknown, status = 200) => Response.json(data, { status });
+export const sendJson = (data: unknown, status = 200) => Response.json(data, { status });
 
 // Đọc body của request dưới dạng JSON; body hỏng thì báo lỗi 400 thay vì làm sập server
-export async function docJson(req: Request): Promise<unknown> {
+export async function readJson(req: Request): Promise<unknown> {
   try {
     // Phân tích body thành object
     return await req.json();
   } catch {
     // Body không phải JSON hợp lệ -> lỗi 400 INVALID_JSON
-    throw loiYeuCauSai("INVALID_JSON", "Body phải là JSON hợp lệ");
+    throw badRequestError("INVALID_JSON", "Body phải là JSON hợp lệ");
   }
 }
 
 // Biến một lỗi bất kỳ thành response JSON thống nhất dạng { error: { code, message } }
-export function traLoi(e: unknown): Response {
+export function sendErrorResponse(e: unknown): Response {
   // Lỗi do mình chủ động ném (có mã HTTP rõ ràng)
   if (e instanceof AppError) {
     return Response.json(
@@ -35,10 +35,10 @@ export function traLoi(e: unknown): Response {
 }
 
 /** Bọc handler công khai (không cần đăng nhập) để gom xử lý lỗi. */
-// tuyenCongKhai nhận một hàm xử lý và trả về hàm mới đã có sẵn try/catch.
+// publicRoute nhận một hàm xử lý và trả về hàm mới đã có sẵn try/catch.
 // "Tuyến công khai" = API ai cũng gọi được (đăng ký, đăng nhập...) nên KHÔNG kiểm tra token,
 // nhưng vẫn cần bắt lỗi để luôn trả JSON lỗi đúng định dạng.
-export function tuyenCongKhai<A extends unknown[]>(fn: (req: Request, ...a: A) => Promise<Response> | Response) {
+export function publicRoute<A extends unknown[]>(fn: (req: Request, ...a: A) => Promise<Response> | Response) {
   // Trả về hàm mới có cùng tham số với hàm gốc
   return async (req: Request, ...a: A): Promise<Response> => {
     try {
@@ -46,7 +46,7 @@ export function tuyenCongKhai<A extends unknown[]>(fn: (req: Request, ...a: A) =
       return await fn(req, ...a);
     } catch (e) {
       // Có lỗi bất kỳ -> đổi thành response lỗi chuẩn
-      return traLoi(e);
+      return sendErrorResponse(e);
     }
   };
 }

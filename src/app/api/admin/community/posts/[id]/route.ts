@@ -1,18 +1,18 @@
 // PATCH /api/admin/community/posts/:id -> approve or reject a pending post, with the
 // image moderation the user asked for (feature #12, Admin only). Notifies the author.
-import { baoVeBangXacThuc } from "@/lib/guard";
-import { traJson, docJson } from "@/lib/http";
-import { loiKhongTimThay } from "@/lib/errors";
-import { kiemTraDuLieu, moderatePostSchema } from "@/lib/validation";
+import { withAuth } from "@/lib/guard";
+import { sendJson, readJson } from "@/lib/http";
+import { notFoundError } from "@/lib/errors";
+import { validateData, moderatePostSchema } from "@/lib/validation";
 import * as posts from "@/lib/repositories/posts";
 import * as notifications from "@/lib/repositories/notifications";
 
-export const PATCH = baoVeBangXacThuc<{ id: string }>(
+export const PATCH = withAuth<{ id: string }>(
   async (req, { params }) => {
     const post = await posts.findPostById(params.id);
-    if (!post) throw loiKhongTimThay("Post does not exist");
+    if (!post) throw notFoundError("Post does not exist");
 
-    const input = kiemTraDuLieu(moderatePostSchema, await docJson(req));
+    const input = validateData(moderatePostSchema, await readJson(req));
     await posts.setPostStatus(params.id, input.status);
 
     await notifications.createNotification(
@@ -21,20 +21,20 @@ export const PATCH = baoVeBangXacThuc<{ id: string }>(
       input.status === "approved"
         ? "Bài đăng của bạn đã được duyệt và hiển thị công khai."
         : "Bài đăng của bạn đã bị từ chối (hình ảnh không phù hợp hoặc vi phạm quy định).",
-      "/cong-dong",
+      "/cong-close",
     );
 
-    return traJson({ ok: true, status: input.status });
+    return sendJson({ ok: true, status: input.status });
   },
   { roles: ["ADMIN"] },
 );
 
-export const DELETE = baoVeBangXacThuc<{ id: string }>(
+export const DELETE = withAuth<{ id: string }>(
   async (_req, { params }) => {
     const post = await posts.findPostById(params.id);
-    if (!post) throw loiKhongTimThay("Post does not exist");
+    if (!post) throw notFoundError("Post does not exist");
     await posts.deletePost(params.id);
-    return traJson({ ok: true });
+    return sendJson({ ok: true });
   },
   { roles: ["ADMIN"] },
 );

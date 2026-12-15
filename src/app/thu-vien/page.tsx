@@ -6,13 +6,13 @@
 // never wired to anything).
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { Spinner } from "../_components/Spinner";
-import { DANH_SACH_TRUYEN, timTheoSlug, chuCaiBia } from "@/lib/mockStories";
+import { STORY_LIST, findBySlug, getCoverInitial } from "@/lib/mockStories";
 
 function authHeaders(): HeadersInit {
-  const token = layToken();
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -39,7 +39,7 @@ function formatRelativeTime(iso: string): string {
 }
 
 export default function TrangThuVien() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap();
+  const { loading, user, logout, ready } = useRequireAuth();
   const [tab, setTab] = useState<"yeu-thich" | "lich-su">("yeu-thich");
 
   const [favorites, setFavorites] = useState<FavoriteItem[] | null>(null);
@@ -56,13 +56,13 @@ export default function TrangThuVien() {
   };
 
   useEffect(() => {
-    if (!sanSang) return;
+    if (!ready) return;
     loadFavorites();
     loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sanSang]);
+  }, [ready]);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   const removeFavorite = async (slug: string) => {
     setBusyKey(`favorite:${slug}`);
@@ -99,12 +99,12 @@ export default function TrangThuVien() {
   };
 
   const favoriteStories = (favorites ?? [])
-    .map((f) => timTheoSlug(f.storySlug))
+    .map((f) => findBySlug(f.storySlug))
     .filter((t): t is NonNullable<typeof t> => !!t);
 
   return (
     <div className="page">
-      <SiteNavbar nguoiDung={nguoiDung!} active="thu-vien" onDangXuat={dangXuat} />
+      <SiteNavbar user={user!} active="thu-vien" onDangXuat={logout} />
       <main className="container">
         <h1 className="section-title">Thư viện của tôi</h1>
 
@@ -130,16 +130,16 @@ export default function TrangThuVien() {
               {favoriteStories.map((t) => (
                 <div key={t.slug} className="story-card">
                   <Link href={`/truyen/${t.slug}`} style={{ textDecoration: "none", color: "inherit" }}>
-                    <div className="story-card__cover" style={{ background: t.mauNen }}>
-                      {t.noiDungChuongDau && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
-                      {chuCaiBia(t.tieuDe)}
+                    <div className="story-card__cover" style={{ background: t.coverColor }}>
+                      {t.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
+                      {getCoverInitial(t.title)}
                     </div>
                     <div className="story-card__body">
-                      <h3 className="story-card__title">{t.tieuDe}</h3>
+                      <h3 className="story-card__title">{t.title}</h3>
                       <p className="story-card__author">
-                        {t.tacGia} · {t.theLoai[0]}
+                        {t.author} · {t.genres[0]}
                       </p>
-                      <p className="story-card__rating">★ {t.danhGia.toFixed(1)} · {t.soChuong} chương</p>
+                      <p className="story-card__rating">★ {t.rating.toFixed(1)} · {t.chapterCount} chương</p>
                     </div>
                   </Link>
                   <button
@@ -170,17 +170,17 @@ export default function TrangThuVien() {
             {history === null && <p style={{ color: "var(--text-muted)" }}>Đang tải…</p>}
             {history?.length === 0 && <p style={{ color: "var(--text-muted)" }}>Chưa có lịch sử đọc/nghe nào.</p>}
             {(history ?? []).map((h) => {
-              const t = DANH_SACH_TRUYEN.find((x) => x.slug === h.storySlug);
+              const t = STORY_LIST.find((x) => x.slug === h.storySlug);
               if (!t) return null;
               const key = `history:${h.storySlug}:${h.kind}`;
               return (
                 <div className="history-row" key={key}>
                   <div className="history-row__left">
-                    <div className="history-row__cover" style={{ background: t.mauNen }}>
-                      {chuCaiBia(t.tieuDe)}
+                    <div className="history-row__cover" style={{ background: t.coverColor }}>
+                      {getCoverInitial(t.title)}
                     </div>
                     <div>
-                      <div className="history-row__title">{t.tieuDe}</div>
+                      <div className="history-row__title">{t.title}</div>
                       <div className="history-row__meta">
                         Chương {h.chapterNo} · {h.kind === "listen" ? "Nghe" : "Đọc"} · {formatRelativeTime(h.updatedAt)}
                       </div>

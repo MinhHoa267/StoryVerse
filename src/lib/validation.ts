@@ -3,7 +3,7 @@ import { z } from "zod"; // zod: khai báo "khuôn" dữ liệu rồi tự kiể
 import { AppError } from "./errors"; // Lỗi 400 khi dữ liệu sai
 
 // Đếm số byte của chuỗi UTF-8 (bcrypt chỉ xử lý tối đa 72 byte)
-const demByte = (s: string) => Buffer.byteLength(s, "utf8");
+const byteLength = (s: string) => Buffer.byteLength(s, "utf8");
 
 // Khuôn mật khẩu: >= 8 ký tự, <= 72 byte, có cả chữ và số
 export const passwordSchema = z
@@ -11,7 +11,7 @@ export const passwordSchema = z
   // Tối thiểu 8 ký tự
   .min(8, "Mật khẩu tối thiểu 8 ký tự")
   // Tối đa 72 byte
-  .refine((s) => demByte(s) <= 72, "Mật khẩu tối đa 72 byte")
+  .refine((s) => byteLength(s) <= 72, "Mật khẩu tối đa 72 byte")
   // Phải có ít nhất một chữ cái và một chữ số
   .refine((s) => /[A-Za-z]/.test(s) && /\d/.test(s), "Mật khẩu phải có cả chữ và số");
 
@@ -120,7 +120,7 @@ export const listUsersQuerySchema = z.object({
 });
 
 // Kiểm tra dữ liệu theo một khuôn; đúng thì trả dữ liệu đã làm sạch, sai thì ném lỗi 400
-export function kiemTraDuLieu<T extends z.ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
+export function validateData<T extends z.ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
   // safeParse không ném lỗi mà trả kết quả thành công/thất bại
   const r = schema.safeParse(data);
   // Dữ liệu sai

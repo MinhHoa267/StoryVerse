@@ -10,9 +10,9 @@ export interface OutboxMessage {
 // "Hộp thư đi" lưu trong bộ nhớ: test dùng nó để kiểm tra email đã được gửi chưa
 const outbox: OutboxMessage[] = [];
 // Lấy danh sách email đã "gửi"
-export const layHopThuDi = () => outbox;
+export const getOutbox = () => outbox;
 // Xóa sạch hộp thư đi (dùng giữa các test)
-export const xoaHopThuDi = () => {
+export const clearOutbox = () => {
   // Gán độ dài = 0 để làm rỗng mảng nhưng vẫn giữ nguyên tham chiếu
   outbox.length = 0;
 };
@@ -22,7 +22,7 @@ export const xoaHopThuDi = () => {
  * Khi triển khai thật, thay phần thân bằng SMTP / Resend / SES.
  */
 // Gửi email chứa liên kết đặt lại mật khẩu
-export async function guiEmailDatLaiMatKhau(to: string, link: string) {
+export async function sendPasswordResetEmail(to: string, link: string) {
   // Soạn nội dung email
   const msg = {
     to,

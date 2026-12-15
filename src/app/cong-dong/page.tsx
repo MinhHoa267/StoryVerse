@@ -9,14 +9,14 @@
 // Image uploads: selecting a file uploads it immediately to
 // /api/community/upload-image (saved under public/uploads/posts/); the post
 // itself is created with that image URL and starts "pending" until an Admin
-// approves it in /admin/cong-dong (feature #12's moderation requirement).
+// approves it in /admin/cong-close (feature #12's moderation requirement).
 import { useEffect, useRef, useState } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { Spinner } from "../_components/Spinner";
 
 function authHeaders(): HeadersInit {
-  const token = layToken();
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -67,7 +67,7 @@ function formatRelativeTime(iso: string): string {
 }
 
 export default function TrangCongDong() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap();
+  const { loading, user, logout, ready } = useRequireAuth();
   const [tab, setTab] = useState<"feed" | "cua-toi">("feed");
 
   const [feed, setFeed] = useState<FeedPost[] | null>(null);
@@ -100,15 +100,15 @@ export default function TrangCongDong() {
   // Feature #12 "đồng bộ": poll the feed periodically so new posts/comments
   // from other users (or admin moderation decisions) show up without a reload.
   useEffect(() => {
-    if (!sanSang) return;
+    if (!ready) return;
     loadPosts();
     const id = setInterval(loadPosts, 8000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sanSang]);
+  }, [ready]);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
-  const chuCai = nguoiDung!.displayName.trim()[0]?.toUpperCase() ?? "?";
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
+  const chuCai = user!.displayName.trim()[0]?.toUpperCase() ?? "?";
 
   const handlePickImage = () => fileInputRef.current?.click();
 
@@ -194,7 +194,7 @@ export default function TrangCongDong() {
         const created = await res.json();
         setComments((prev) => ({
           ...prev,
-          [postId]: [...(prev[postId] ?? []), { id: created.id, content: created.content, displayName: nguoiDung!.displayName, createdAt: created.createdAt }],
+          [postId]: [...(prev[postId] ?? []), { id: created.id, content: created.content, displayName: user!.displayName, createdAt: created.createdAt }],
         }));
         setNewComment((prev) => ({ ...prev, [postId]: "" }));
         setFeed((prev) => prev?.map((p) => (p.id === postId ? { ...p, commentCount: p.commentCount + 1 } : p)) ?? null);
@@ -206,7 +206,7 @@ export default function TrangCongDong() {
 
   return (
     <div className="page">
-      <SiteNavbar nguoiDung={nguoiDung!} active="cong-dong" onDangXuat={dangXuat} />
+      <SiteNavbar user={user!} active="cong-close" onDangXuat={logout} />
       <main className="container">
         <h1 className="section-title">Cộng đồng</h1>
 
@@ -320,7 +320,7 @@ export default function TrangCongDong() {
                     <div className="post-card__head">
                       <div className="avatar">{chuCai}</div>
                       <div>
-                        <strong>{nguoiDung!.displayName}</strong>
+                        <strong>{user!.displayName}</strong>
                         <div style={{ fontSize: 12, color: "var(--text-faint)" }}>{formatRelativeTime(b.createdAt)}</div>
                       </div>
                       <span className={`badge ${STATUS_BADGE[b.status]}`} style={{ marginLeft: "auto" }}>

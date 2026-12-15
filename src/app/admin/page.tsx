@@ -4,28 +4,28 @@
 // Các số liệu khác (Truyện, Bài chờ duyệt, Báo cáo...) chưa có API nên để tĩnh minh họa.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../_components/AdminShell";
 
 const HOAT_DONG_TUAN = [40, 55, 35, 62, 50, 78, 45];
 const NGAY = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
 export default function TrangAdminDashboard() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap(true);
+  const { loading, user, logout, ready } = useRequireAuth(true);
   const [soNguoiDung, setSoNguoiDung] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!sanSang) return;
-    fetch("/api/admin/users?pageSize=1", { headers: { Authorization: `Bearer ${layToken()}` } })
+    if (!ready) return;
+    fetch("/api/admin/users?pageSize=1", { headers: { Authorization: `Bearer ${getToken()}` } })
       .then((r) => r.json())
       .then((d) => setSoNguoiDung(d.total))
       .catch(() => setSoNguoiDung(null));
-  }, [sanSang]);
+  }, [ready]);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="dashboard" title="Dashboard" nguoiDung={nguoiDung!} onDangXuat={dangXuat}>
+    <AdminShell active="dashboard" title="Dashboard" user={user!} onDangXuat={logout}>
       <div className="stat-grid">
         <div className="stat-card">
           <div className="stat-card__label">Người dùng</div>

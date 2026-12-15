@@ -3,7 +3,7 @@
 // Quản lý audio AI — giao diện tĩnh theo thiết kế Figma.
 // Lưu ý: audio THẬT nằm ở service riêng (audio-service, bảng audio_chapters trên Postgres),
 // trang này minh họa UI quản trị; khi cần dữ liệu thật phải thêm API đọc bảng audio_chapters.
-import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
 const AUDIO_MAU = [
@@ -15,11 +15,11 @@ const AUDIO_MAU = [
 ];
 
 export default function TrangAdminAudio() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap(true);
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  const { loading, user, logout, ready } = useRequireAuth(true);
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="audio" title="Quản lý audio AI" nguoiDung={nguoiDung!} onDangXuat={dangXuat}>
+    <AdminShell active="audio" title="Quản lý audio AI" user={user!} onDangXuat={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm theo truyện, chương…" style={{ minWidth: 220 }} />

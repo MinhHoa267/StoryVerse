@@ -3,18 +3,18 @@
 // Trang Tài khoản — "Đổi mật khẩu" gọi THẬT API /api/auth/change-password.
 // Phần "Chỉnh sửa hồ sơ" / "Quyền riêng tư" chưa có API tương ứng nên để tĩnh (demo giao diện).
 import { useState, type FormEvent } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 
 export default function TrangTaiKhoan() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap();
+  const { loading, user, logout, ready } = useRequireAuth();
   const [matKhauCu, setMatKhauCu] = useState("");
   const [matKhauMoi, setMatKhauMoi] = useState("");
-  const [thongBao, setThongBao] = useState<{ loai: "loi" | "ok"; noiDung: string } | null>(null);
+  const [thongBao, setThongBao] = useState<{ loai: "loi" | "ok"; content: string } | null>(null);
   const [dangGui, setDangGui] = useState(false);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
-  const chuCai = nguoiDung!.displayName.trim()[0]?.toUpperCase() ?? "?";
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
+  const chuCai = user!.displayName.trim()[0]?.toUpperCase() ?? "?";
 
   const xuLyDoiMatKhau = async (e: FormEvent) => {
     e.preventDefault();
@@ -23,19 +23,19 @@ export default function TrangTaiKhoan() {
     try {
       const res = await fetch("/api/auth/change-password", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${layToken()}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
         body: JSON.stringify({ oldPassword: matKhauCu, newPassword: matKhauMoi }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setThongBao({ loai: "loi", noiDung: data?.error?.message ?? "Đổi mật khẩu thất bại." });
+        setThongBao({ loai: "loi", content: data?.error?.message ?? "Đổi mật khẩu thất bại." });
         return;
       }
-      setThongBao({ loai: "ok", noiDung: "Đổi mật khẩu thành công." });
+      setThongBao({ loai: "ok", content: "Đổi mật khẩu thành công." });
       setMatKhauCu("");
       setMatKhauMoi("");
     } catch {
-      setThongBao({ loai: "loi", noiDung: "Không thể kết nối tới máy chủ." });
+      setThongBao({ loai: "loi", content: "Không thể kết nối tới máy chủ." });
     } finally {
       setDangGui(false);
     }
@@ -43,16 +43,16 @@ export default function TrangTaiKhoan() {
 
   return (
     <div className="page">
-      <SiteNavbar nguoiDung={nguoiDung!} active="tai-khoan" onDangXuat={dangXuat} />
+      <SiteNavbar user={user!} active="tai-khoan" onDangXuat={logout} />
       <main className="container">
         <div className="account-cover" />
         <div className="account-head">
           <div className="account-head__left">
             <div className="account-head__avatar">{chuCai}</div>
             <div>
-              <h2>{nguoiDung!.displayName}</h2>
+              <h2>{user!.displayName}</h2>
               <p>
-                @{nguoiDung!.username} · {nguoiDung!.email}
+                @{user!.username} · {user!.email}
               </p>
             </div>
           </div>
@@ -76,7 +76,7 @@ export default function TrangTaiKhoan() {
               <button className="btn btn--primary btn--block" style={{ marginTop: 12 }} disabled title="Chưa có API lưu thiết lập riêng tư">
                 Lưu thiết lập
               </button>
-              <button className="btn btn--danger-outline btn--block" style={{ marginTop: 10 }} onClick={dangXuat}>
+              <button className="btn btn--danger-outline btn--block" style={{ marginTop: 10 }} onClick={logout}>
                 Đăng xuất
               </button>
             </div>
@@ -87,7 +87,7 @@ export default function TrangTaiKhoan() {
               <h3>Chỉnh sửa hồ sơ</h3>
               <div className="field">
                 <label>Tên hiển thị</label>
-                <input defaultValue={nguoiDung!.displayName} disabled title="Chưa có API cập nhật hồ sơ" />
+                <input defaultValue={user!.displayName} disabled title="Chưa có API cập nhật hồ sơ" />
               </div>
               <div className="field">
                 <label>Mô tả bản thân</label>
@@ -101,7 +101,7 @@ export default function TrangTaiKhoan() {
             <div className="panel">
               <h3>Đổi mật khẩu</h3>
               {thongBao && (
-                <div className={thongBao.loai === "ok" ? "success-banner" : "error-banner"}>{thongBao.noiDung}</div>
+                <div className={thongBao.loai === "ok" ? "success-banner" : "error-banner"}>{thongBao.content}</div>
               )}
               <form onSubmit={xuLyDoiMatKhau}>
                 <div className="field">

@@ -1,7 +1,7 @@
 "use client";
 
 // Nhật ký Admin — giao diện tĩnh theo thiết kế Figma (chưa có API /api/admin/logs thật).
-import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
 const LOG_MAU = [
@@ -13,11 +13,11 @@ const LOG_MAU = [
 ];
 
 export default function TrangNhatKyAdmin() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap(true);
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  const { loading, user, logout, ready } = useRequireAuth(true);
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
-    <AdminShell active="nhat-ky" title="Nhật ký Admin" nguoiDung={nguoiDung!} onDangXuat={dangXuat}>
+    <AdminShell active="nhat-ky" title="Nhật ký Admin" user={user!} onDangXuat={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm theo admin, hành động…" style={{ minWidth: 220 }} />

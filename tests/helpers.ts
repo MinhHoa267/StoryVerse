@@ -1,6 +1,6 @@
-import { datLaiCoSoDuLieu } from "@/lib/db";
-import { xoaHopThuDi } from "@/lib/mailer";
-import { bamMatKhau } from "@/lib/password";
+import { resetDatabase } from "@/lib/db";
+import { clearOutbox } from "@/lib/mailer";
+import { hashPassword } from "@/lib/password";
 import * as users from "@/lib/repositories/users";
 
 import * as register from "@/app/api/auth/register/route";
@@ -19,8 +19,8 @@ import * as adminStatus from "@/app/api/admin/users/[id]/status/route";
 export const routes = { register, login, logout, refresh, me, changePw, forgot, reset, adminUsers, adminUser, adminRole, adminStatus };
 
 export async function khoiTaoLaiDb() {
-  await datLaiCoSoDuLieu();
-  xoaHopThuDi();
+  await resetDatabase();
+  clearOutbox();
 }
 
 type Handler = (req: Request, ctx?: { params: Promise<never> }) => Promise<Response>;
@@ -54,8 +54,8 @@ export async function dangKyNguoiDung(over: Partial<typeof validUser> = {}) {
 }
 
 export async function taoQuanTri(email = "admin@example.com", username = "admin1", password = "Admin12345") {
-  const row = await users.taoNguoiDung({
-    email, username, displayName: "Admin", passwordHash: await bamMatKhau(password), role: "ADMIN",
+  const row = await users.createUser({
+    email, username, displayName: "Admin", passwordHash: await hashPassword(password), role: "ADMIN",
   });
   const r = await goiApi(routes.login.POST, { method: "POST", body: { identifier: email, password } });
   return { row, token: r.body.accessToken as string, password };

@@ -6,10 +6,10 @@
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
-import { timTheoSlug, chuCaiBia } from "@/lib/mockStories";
+import { findBySlug, getCoverInitial } from "@/lib/mockStories";
 
 interface StoryComment {
   id: string;
@@ -19,14 +19,14 @@ interface StoryComment {
 }
 
 function authHeaders(): HeadersInit {
-  const token = layToken();
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export default function TrangChiTietTruyen() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap();
+  const { loading, user, logout, ready } = useRequireAuth();
   const params = useParams<{ slug: string }>();
-  const truyen = timTheoSlug(params.slug);
+  const truyen = findBySlug(params.slug);
 
   // Feature #4: like + comments
   const [likeCount, setLikeCount] = useState(0);
@@ -42,7 +42,7 @@ export default function TrangChiTietTruyen() {
   const [favoriteBusy, setFavoriteBusy] = useState(false);
 
   useEffect(() => {
-    if (!truyen || !sanSang) return;
+    if (!truyen || !ready) return;
     let cancelled = false;
     const slug = truyen.slug;
     (async () => {
@@ -73,9 +73,9 @@ export default function TrangChiTietTruyen() {
     return () => {
       cancelled = true;
     };
-  }, [truyen, sanSang]);
+  }, [truyen, ready]);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
   if (!truyen) return notFound();
 
   const toggleLike = async () => {
@@ -130,7 +130,7 @@ export default function TrangChiTietTruyen() {
       if (res.ok) {
         const created = await res.json();
         setComments((prev) => [
-          { id: created.id, content: created.content, displayName: nguoiDung?.displayName ?? "Bạn", createdAt: created.createdAt },
+          { id: created.id, content: created.content, displayName: user?.displayName ?? "Bạn", createdAt: created.createdAt },
           ...prev,
         ]);
         setNewComment("");
@@ -140,35 +140,35 @@ export default function TrangChiTietTruyen() {
     }
   };
 
-  // Danh sách chương: dùng tiêu đề chương thật (cacChuong) nếu có, còn lại dùng nhãn "Chương N" giả lập
-  const chuongMau = Array.from({ length: Math.min(10, truyen.soChuong) }, (_, i) => {
-    const tieuDeThat = truyen.cacChuong?.[i]?.tieuDe;
+  // Danh sách chương: dùng tiêu đề chương thật (chapters) nếu có, còn lại dùng nhãn "Chương N" giả lập
+  const chuongMau = Array.from({ length: Math.min(10, truyen.chapterCount) }, (_, i) => {
+    const tieuDeThat = truyen.chapters?.[i]?.title;
     return tieuDeThat ? `Chương ${i + 1}: ${tieuDeThat}` : `Chương ${i + 1}`;
   });
 
   return (
     <div className="page">
-      <SiteNavbar nguoiDung={nguoiDung!} active="truyen" onDangXuat={dangXuat} />
+      <SiteNavbar user={user!} active="truyen" onDangXuat={logout} />
       <main className="container">
         <div className="detail-head">
-          <div className="detail-cover" style={{ background: truyen.mauNen }}>
-            {chuCaiBia(truyen.tieuDe)}
+          <div className="detail-cover" style={{ background: truyen.coverColor }}>
+            {getCoverInitial(truyen.title)}
           </div>
           <div className="detail-info">
-            <h1>{truyen.tieuDe}</h1>
+            <h1>{truyen.title}</h1>
             <p className="meta">
-              Tác giả: {truyen.tacGia} · Trạng thái: {truyen.trangThai}
+              Tác giả: {truyen.author} · Trạng thái: {truyen.status}
             </p>
             <div className="detail-tags">
-              {truyen.theLoai.map((tl) => (
+              {truyen.genres.map((tl) => (
                 <span className="tag-chip" key={tl}>
                   {tl}
                 </span>
               ))}
             </div>
             <p className="meta">
-              ★ {truyen.danhGia.toFixed(1)} ({truyen.soLuotDanhGia.toLocaleString("vi-VN")} đánh giá) · {truyen.luotXem}{" "}
-              lượt xem · {truyen.soChuong} chương
+              ★ {truyen.rating.toFixed(1)} ({truyen.ratingCount.toLocaleString("vi-VN")} đánh giá) · {truyen.views}{" "}
+              lượt xem · {truyen.chapterCount} chương
               {!loadingSocial && <> · ♥ {likeCount} lượt thích</>}
             </p>
             <div className="detail-actions">
@@ -186,11 +186,11 @@ export default function TrangChiTietTruyen() {
               </button>
             </div>
             <p className="detail-summary-title">Giới thiệu</p>
-            <p className="detail-summary">{truyen.gioiThieu}</p>
+            <p className="detail-summary">{truyen.description}</p>
           </div>
         </div>
 
-        <h2 className="section-title">Danh sách chương ({truyen.soChuong})</h2>
+        <h2 className="section-title">Danh sách chương ({truyen.chapterCount})</h2>
         <div className="chapter-list">
           {chuongMau.map((c, i) => (
             <div className="chapter-row" key={c}>

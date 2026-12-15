@@ -1,12 +1,12 @@
 // POST /api/auth/login  →  U-02 Đăng nhập (User, Admin)
-import { tuyenCongKhai, traJson, docJson } from "@/lib/http"; // Tiện ích HTTP
-import { dangNhap } from "@/lib/services/authService"; // Logic đăng nhập
-import { loginSchema, kiemTraDuLieu } from "@/lib/validation"; // Khuôn dữ liệu đăng nhập
+import { publicRoute, sendJson, readJson } from "@/lib/http"; // Tiện ích HTTP
+import { login } from "@/lib/services/authService"; // Logic đăng nhập
+import { loginSchema, validateData } from "@/lib/validation"; // Khuôn dữ liệu đăng nhập
 
 // Route công khai: người chưa đăng nhập mới cần gọi nó nên không kiểm tra token
-export const POST = tuyenCongKhai(async (req) => {
+export const POST = publicRoute(async (req) => {
   // Đọc và kiểm tra body (identifier, password, rememberMe)
-  const input = kiemTraDuLieu(loginSchema, await docJson(req));
+  const input = validateData(loginSchema, await readJson(req));
   // Đăng nhập đúng -> trả token (mã 200)
-  return traJson(await dangNhap(input));
+  return sendJson(await login(input));
 });

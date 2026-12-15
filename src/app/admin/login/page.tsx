@@ -4,7 +4,7 @@
 // kiểm tra role === "ADMIN" sau khi đăng nhập (dự án không có API đăng nhập admin riêng).
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { KHOA_LUU_TOKEN } from "@/lib/clientAuth";
+import { TOKEN_STORAGE_KEY } from "@/lib/clientAuth";
 
 export default function TrangDangNhapAdmin() {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function TrangDangNhapAdmin() {
         setLoi("Tài khoản này không có quyền quản trị (Admin).");
         return;
       }
-      localStorage.setItem(KHOA_LUU_TOKEN, data.accessToken);
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.accessToken);
       router.replace("/admin");
     } catch {
       setLoi("Không thể kết nối tới máy chủ.");

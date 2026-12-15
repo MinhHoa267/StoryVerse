@@ -4,17 +4,17 @@
 // POST /api/community/posts -> create a post { content, imageUrl? }
 //      Text-only posts are auto-approved; posts with an image are queued
 //      for admin approval before they appear in the public feed.
-import { baoVeBangXacThuc } from "@/lib/guard";
-import { traJson, docJson } from "@/lib/http";
-import { kiemTraDuLieu, createPostSchema } from "@/lib/validation";
+import { withAuth } from "@/lib/guard";
+import { sendJson, readJson } from "@/lib/http";
+import { validateData, createPostSchema } from "@/lib/validation";
 import * as posts from "@/lib/repositories/posts";
 
-export const GET = baoVeBangXacThuc(async (_req, { auth }) => {
+export const GET = withAuth(async (_req, { auth }) => {
   const [feed, mine] = await Promise.all([
     posts.listApprovedPosts(),
     posts.listPostsByUser(auth.user.id),
   ]);
-  return traJson({
+  return sendJson({
     feed: feed.map((p) => ({
       id: p.id,
       content: p.content,
@@ -34,12 +34,12 @@ export const GET = baoVeBangXacThuc(async (_req, { auth }) => {
   });
 });
 
-export const POST = baoVeBangXacThuc(async (req, { auth }) => {
-  const input = kiemTraDuLieu(createPostSchema, await docJson(req));
+export const POST = withAuth(async (req, { auth }) => {
+  const input = validateData(createPostSchema, await readJson(req));
   // Only an image needs moderation; plain text goes live immediately
   const status = input.imageUrl ? "pending" : "approved";
   const row = await posts.createPost(auth.user.id, input.content, input.imageUrl ?? null, status);
-  return traJson(
+  return sendJson(
     { id: row.id, content: row.content, imageUrl: row.image_url, status: row.status, createdAt: row.created_at },
     201,
   );

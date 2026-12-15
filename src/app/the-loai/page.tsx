@@ -3,9 +3,9 @@
 // Trang Thể loại — nhóm truyện mẫu theo thể loại, bấm vào 1 thể loại sẽ lọc ở trang Danh sách truyện.
 import Link from "next/link";
 import { useMemo } from "react";
-import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
-import { DANH_SACH_TRUYEN } from "@/lib/mockStories";
+import { STORY_LIST } from "@/lib/mockStories";
 
 const MAU_THE_LOAI: Record<string, string> = {
   "Kiếm hiệp": "#a5b4fc",
@@ -18,19 +18,19 @@ const MAU_THE_LOAI: Record<string, string> = {
 };
 
 export default function TrangTheLoai() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap();
+  const { loading, user, logout, ready } = useRequireAuth();
 
   const dsTheLoai = useMemo(() => {
     const dem = new Map<string, number>();
-    DANH_SACH_TRUYEN.forEach((t) => t.theLoai.forEach((tl) => dem.set(tl, (dem.get(tl) ?? 0) + 1)));
+    STORY_LIST.forEach((t) => t.genres.forEach((tl) => dem.set(tl, (dem.get(tl) ?? 0) + 1)));
     return Array.from(dem.entries());
   }, []);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   return (
     <div className="page">
-      <SiteNavbar nguoiDung={nguoiDung!} active="the-loai" onDangXuat={dangXuat} />
+      <SiteNavbar user={user!} active="the-loai" onDangXuat={logout} />
       <main className="container">
         <h1 className="section-title">Thể loại</h1>
         <div className="story-grid">

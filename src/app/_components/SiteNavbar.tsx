@@ -8,18 +8,18 @@
 // delete button.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { layToken, type NguoiDung } from "@/lib/clientAuth";
+import { getToken, type User } from "@/lib/clientAuth";
 
 const MUC_DIEU_HUONG = [
   { href: "/", nhan: "Trang chủ", key: "trang-chu" },
   { href: "/truyen", nhan: "Truyện", key: "truyen" },
   { href: "/the-loai", nhan: "Thể loại", key: "the-loai" },
-  { href: "/cong-dong", nhan: "Cộng đồng", key: "cong-dong" },
+  { href: "/cong-close", nhan: "Cộng đồng", key: "cong-close" },
   { href: "/thu-vien", nhan: "Thư viện", key: "thu-vien" },
 ];
 
 function authHeaders(): HeadersInit {
-  const token = layToken();
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -117,15 +117,15 @@ function NotificationBell() {
 }
 
 export function SiteNavbar({
-  nguoiDung,
+  user,
   active,
   onDangXuat,
 }: {
-  nguoiDung: NguoiDung;
+  user: User;
   active: string;
   onDangXuat: () => void;
 }) {
-  const chuCaiDau = nguoiDung.displayName?.trim()?.[0]?.toUpperCase() ?? "?";
+  const chuCaiDau = user.displayName?.trim()?.[0]?.toUpperCase() ?? "?";
 
   return (
     <header className="navbar">
@@ -146,13 +146,13 @@ export function SiteNavbar({
 
       <div className="navbar__user">
         <NotificationBell />
-        <span className={`role-badge ${nguoiDung.role === "ADMIN" ? "role-badge--admin" : "role-badge--user"}`}>
-          {nguoiDung.role === "ADMIN" ? "Admin" : "Member"}
+        <span className={`role-badge ${user.role === "ADMIN" ? "role-badge--admin" : "role-badge--user"}`}>
+          {user.role === "ADMIN" ? "Admin" : "Member"}
         </span>
-        <Link href="/tai-khoan" className="avatar" title={nguoiDung.displayName}>
+        <Link href="/tai-khoan" className="avatar" title={user.displayName}>
           {chuCaiDau}
         </Link>
-        <span style={{ fontSize: 13.5, fontWeight: 600 }}>{nguoiDung.displayName}</span>
+        <span style={{ fontSize: 13.5, fontWeight: 600 }}>{user.displayName}</span>
         <button className="btn btn--ghost btn--sm" onClick={onDangXuat}>
           Đăng xuất
         </button>

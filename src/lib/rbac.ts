@@ -10,6 +10,6 @@ export const ROLES = ["USER", "ADMIN"] as const;
 export type Role = (typeof ROLES)[number];
 
 // Kiểm tra vai trò của người dùng có nằm trong danh sách vai trò được phép không
-export function coQuyen(role: Role, allowed: readonly Role[]): boolean {
+export function hasRole(role: Role, allowed: readonly Role[]): boolean {
   return allowed.includes(role);
 }

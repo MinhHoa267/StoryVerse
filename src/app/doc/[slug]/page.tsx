@@ -4,11 +4,11 @@
 import Link from "next/link";
 import { notFound, useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
-import { timTheoSlug } from "@/lib/mockStories";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
+import { findBySlug } from "@/lib/mockStories";
 
 function authHeaders(): HeadersInit {
-  const token = layToken();
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -61,13 +61,13 @@ export default function TrangDocTruyenWrapper() {
 }
 
 function TrangDocTruyen() {
-  const { dangTai, nguoiDung, sanSang } = useYeuCauDangNhap();
+  const { loading, user, ready } = useRequireAuth();
   const router = useRouter();
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
-  const truyen = timTheoSlug(params.slug);
+  const truyen = findBySlug(params.slug);
   const coThamSoChuong = searchParams.has("chuong");
-  const soChuong = Number(searchParams.get("chuong") ?? 1);
+  const chapterCount = Number(searchParams.get("chuong") ?? 1);
   // Feature #3: avoid redirecting to saved progress more than once per visit
   const triedRestoreRef = useRef(false);
 
@@ -85,12 +85,12 @@ function TrangDocTruyen() {
   // re-login on another device. If the URL has no explicit ?chuong=, jump to
   // the last saved chapter; otherwise just record the new chapter as current.
   useEffect(() => {
-    if (!truyen || !sanSang) return;
+    if (!truyen || !ready) return;
     const saveProgress = () => {
       fetch(`/api/stories/${truyen.slug}/progress`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ kind: "read", chapterNo: soChuong }),
+        body: JSON.stringify({ kind: "read", chapterNo: chapterCount }),
       }).catch(() => {});
     };
 
@@ -101,7 +101,7 @@ function TrangDocTruyen() {
           const res = await fetch(`/api/stories/${truyen.slug}/progress?kind=read`, { headers: authHeaders() });
           if (res.ok) {
             const data: { progress: { chapterNo: number } | null } = await res.json();
-            if (data.progress && !coThamSoChuong && data.progress.chapterNo !== soChuong) {
+            if (data.progress && !coThamSoChuong && data.progress.chapterNo !== chapterCount) {
               router.replace(`/doc/${truyen.slug}?chuong=${data.progress.chapterNo}`);
               return; // The redirect triggers this effect again for the restored chapter
             }
@@ -116,22 +116,22 @@ function TrangDocTruyen() {
     }
     // Save progress whenever the chapter being viewed changes afterwards
     saveProgress();
-  }, [truyen, sanSang, soChuong, coThamSoChuong, router]);
+  }, [truyen, ready, chapterCount, coThamSoChuong, router]);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
   if (!truyen) return notFound();
 
-  // Ưu tiên nội dung chương thật (cacChuong) nếu truyện có; không có thì dùng văn bản mẫu chung
-  const chuongThat = truyen.cacChuong?.[soChuong - 1];
-  const tieuDeChuong = chuongThat?.tieuDe ?? truyen.tieuDe;
-  const noiDung =
-    chuongThat?.noiDung ??
-    truyen.noiDungChuongDau ??
-    `Đây là nội dung mẫu cho ${truyen.tieuDe} — chương ${soChuong}. Khi dự án có module Truyện thật, đoạn này sẽ được thay bằng nội dung chương lấy từ cơ sở dữ liệu.`;
+  // Ưu tiên nội dung chương thật (chapters) nếu truyện có; không có thì dùng văn bản mẫu chung
+  const chuongThat = truyen.chapters?.[chapterCount - 1];
+  const tieuDeChuong = chuongThat?.title ?? truyen.title;
+  const content =
+    chuongThat?.content ??
+    truyen.firstChapterContent ??
+    `Đây là nội dung mẫu cho ${truyen.title} — chương ${chapterCount}. Khi dự án có module Truyện thật, đoạn này sẽ được thay bằng nội dung chương lấy từ cơ sở dữ liệu.`;
   // Chương thật đã có sẵn xuống dòng (\n\n) giữa các đoạn; văn bản mẫu thì tự tách theo dấu chấm câu
   const doanVan = chuongThat
-    ? noiDung.split("\n\n")
-    : noiDung.split(". ").reduce<string[]>((acc, cau, i, arr) => {
+    ? content.split("\n\n")
+    : content.split(". ").reduce<string[]>((acc, cau, i, arr) => {
         const idx = Math.floor(i / 2);
         acc[idx] = (acc[idx] ? acc[idx] + ". " : "") + cau + (i < arr.length - 1 ? "." : "");
         return acc;
@@ -141,9 +141,9 @@ function TrangDocTruyen() {
     <div className={`reader--${cheDo}`} style={{ minHeight: "100vh" }}>
       <div className="reader-top">
         <Link href={`/truyen/${truyen.slug}`} className="link" style={{ color: "inherit" }}>
-          ‹ {truyen.tieuDe}
+          ‹ {truyen.title}
         </Link>
-        <span className="reader-top__title">Chương {soChuong} / {truyen.soChuong}</span>
+        <span className="reader-top__title">Chương {chapterCount} / {truyen.chapterCount}</span>
         <div style={{ display: "flex", gap: 8 }}>
           <button className="btn btn--sm">Aa Tùy chỉnh</button>
           <Link href={`/nghe/${truyen.slug}`} className="btn btn--sm btn--primary">
@@ -154,21 +154,21 @@ function TrangDocTruyen() {
 
       <div className="reader-body">
         <article className="reader-article" style={{ fontSize: coChu }}>
-          <h2>Chương {soChuong}: {tieuDeChuong}</h2>
+          <h2>Chương {chapterCount}: {tieuDeChuong}</h2>
           {doanVan.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
 
           <div className="reader-nav">
             <Link
-              href={`/doc/${truyen.slug}?chuong=${Math.max(1, soChuong - 1)}`}
+              href={`/doc/${truyen.slug}?chuong=${Math.max(1, chapterCount - 1)}`}
               className="btn btn--outline"
-              aria-disabled={soChuong <= 1}
+              aria-disabled={chapterCount <= 1}
             >
               ‹ Chương trước
             </Link>
-            {soChuong < truyen.soChuong ? (
-              <Link href={`/doc/${truyen.slug}?chuong=${soChuong + 1}`} className="btn btn--primary">
+            {chapterCount < truyen.chapterCount ? (
+              <Link href={`/doc/${truyen.slug}?chuong=${chapterCount + 1}`} className="btn btn--primary">
                 Chương sau ›
               </Link>
             ) : (
@@ -196,7 +196,7 @@ function TrangDocTruyen() {
             ))}
           </div>
           <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 16 }}>
-            Lưu theo tài khoản ({nguoiDung?.role === "ADMIN" ? "Admin" : "Member"})
+            Lưu theo tài khoản ({user?.role === "ADMIN" ? "Admin" : "Member"})
           </p>
         </aside>
       </div>

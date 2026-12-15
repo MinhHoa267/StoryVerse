@@ -1,19 +1,19 @@
 "use client";
 
 // Quản lý thể loại — giao diện tĩnh (chưa có API /api/admin/categories thật).
-import { useYeuCauDangNhap } from "@/lib/clientAuth";
+import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
-import { DANH_SACH_TRUYEN } from "@/lib/mockStories";
+import { STORY_LIST } from "@/lib/mockStories";
 
 export default function TrangAdminTheLoai() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap(true);
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  const { loading, user, logout, ready } = useRequireAuth(true);
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   const dem = new Map<string, number>();
-  DANH_SACH_TRUYEN.forEach((t) => t.theLoai.forEach((tl) => dem.set(tl, (dem.get(tl) ?? 0) + 1)));
+  STORY_LIST.forEach((t) => t.genres.forEach((tl) => dem.set(tl, (dem.get(tl) ?? 0) + 1)));
 
   return (
-    <AdminShell active="the-loai" title="Quản lý thể loại" nguoiDung={nguoiDung!} onDangXuat={dangXuat}>
+    <AdminShell active="the-loai" title="Quản lý thể loại" user={user!} onDangXuat={logout}>
       <div className="table-toolbar">
         <div className="table-toolbar__filters">
           <input placeholder="🔍 Tìm thể loại…" style={{ minWidth: 220 }} />

@@ -17,10 +17,10 @@
 import Link from "next/link";
 import { notFound, useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
-import { timTheoSlug, chuCaiBia } from "@/lib/mockStories";
+import { findBySlug, getCoverInitial } from "@/lib/mockStories";
 
 const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://localhost:3001";
 
@@ -28,33 +28,33 @@ const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://l
 // ⚠️ Gemini không công bố chính thức giới tính/miền cho từng giọng — đây là gán tạm,
 // hãy tự nghe thử 4 giọng rồi đổi lại voiceId cho khớp nhãn nếu cần.
 const GIONG_DOC = [
-  { id: "Kore", nhan: "Linh", moTa: "Nữ · miền Bắc" },
-  { id: "Puck", nhan: "Minh", moTa: "Nam · miền Bắc" },
-  { id: "Leda", nhan: "Hà", moTa: "Nữ · miền Nam" },
-  { id: "Charon", nhan: "Khoa", moTa: "Nam · miền Nam" },
+  { id: "Kore", nhan: "Linh", shortDescription: "Nữ · miền Bắc" },
+  { id: "Puck", nhan: "Minh", shortDescription: "Nam · miền Bắc" },
+  { id: "Leda", nhan: "Hà", shortDescription: "Nữ · miền Nam" },
+  { id: "Charon", nhan: "Khoa", shortDescription: "Nam · miền Nam" },
 ];
 
 type TrangThaiGiong = "chua_tao" | "dang_tao" | "ready" | "failed";
 
 interface ThongTinGiong {
-  trangThai: TrangThaiGiong;
+  status: TrangThaiGiong;
   url?: string;
   loi?: string;
 }
 
 function authHeaders(): HeadersInit {
-  const token = layToken();
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export default function TrangNgheTruyen() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap();
+  const { loading, user, logout, ready } = useRequireAuth();
   const router = useRouter();
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
-  const truyen = timTheoSlug(params.slug);
+  const truyen = findBySlug(params.slug);
   const coThamSoChuong = searchParams.has("chuong");
-  const soChuong = Number(searchParams.get("chuong") ?? "1") || 1;
+  const chapterCount = Number(searchParams.get("chuong") ?? "1") || 1;
 
   const [giongDangChon, setGiongDangChon] = useState(GIONG_DOC[0].id);
   const [trangThaiGiong, setTrangThaiGiong] = useState<Record<string, ThongTinGiong>>({});
@@ -78,20 +78,20 @@ export default function TrangNgheTruyen() {
   // Feature #3: avoid redirecting to saved progress more than once
   const triedRestoreRef = useRef(false);
 
-  const laAdmin = nguoiDung?.role === "ADMIN";
+  const laAdmin = user?.role === "ADMIN";
 
-  const noiDung = useMemo(() => {
+  const content = useMemo(() => {
     return (
-      truyen?.cacChuong?.[soChuong - 1]?.noiDung ??
-      truyen?.noiDungChuongDau ??
-      `Đây là đoạn văn mẫu của truyện ${truyen?.tieuDe}, dùng để demo tính năng đọc bằng giọng AI.`
+      truyen?.chapters?.[chapterCount - 1]?.content ??
+      truyen?.firstChapterContent ??
+      `Đây là đoạn văn mẫu của truyện ${truyen?.title}, dùng để demo tính năng đọc bằng giọng AI.`
     );
-  }, [truyen, soChuong]);
+  }, [truyen, chapterCount]);
 
   // Feature #3/#6: restore last listening position (chapter + voice + time).
   // If the URL has no explicit ?chuong=, jump straight to the saved chapter.
   useEffect(() => {
-    if (!truyen || !sanSang || triedRestoreRef.current) return;
+    if (!truyen || !ready || triedRestoreRef.current) return;
     triedRestoreRef.current = true;
     (async () => {
       try {
@@ -102,11 +102,11 @@ export default function TrangNgheTruyen() {
         const saved = data.progress;
         if (!saved) return;
 
-        if (!coThamSoChuong && saved.chapterNo !== soChuong) {
+        if (!coThamSoChuong && saved.chapterNo !== chapterCount) {
           router.replace(`/nghe/${truyen.slug}?chuong=${saved.chapterNo}`);
           return;
         }
-        if (saved.chapterNo === soChuong) {
+        if (saved.chapterNo === chapterCount) {
           if (saved.voice && GIONG_DOC.some((g) => g.id === saved.voice)) setGiongDangChon(saved.voice);
           if (saved.positionSeconds > 0) pendingSeekRef.current = saved.positionSeconds;
         }
@@ -114,7 +114,7 @@ export default function TrangNgheTruyen() {
         // Best-effort only — not having saved progress just means starting from the top
       }
     })();
-  }, [truyen, sanSang, coThamSoChuong, soChuong, router]);
+  }, [truyen, ready, coThamSoChuong, chapterCount, router]);
 
   // CHI DOC cache cho ca 4 giong moi khi doi chuong - khong goi AI, an toan cho moi role
   useEffect(() => {
@@ -125,24 +125,24 @@ export default function TrangNgheTruyen() {
         const res = await fetch(`${AUDIO_SERVICE_URL}/audio/check`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: noiDung, voiceId: g.id }),
+          body: JSON.stringify({ text: content, voiceId: g.id }),
         });
         if (huy) return;
         if (res.status === 404) {
-          setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { trangThai: "chua_tao" } }));
+          setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { status: "chua_tao" } }));
           return;
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data: { url: string } = await res.json();
-        setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { trangThai: "ready", url: data.url } }));
+        setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { status: "ready", url: data.url } }));
       } catch {
-        if (!huy) setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { trangThai: "failed", loi: "Không kiểm tra được" } }));
+        if (!huy) setTrangThaiGiong((prev) => ({ ...prev, [g.id]: { status: "failed", loi: "Không kiểm tra được" } }));
       }
     });
     return () => {
       huy = true;
     };
-  }, [noiDung, truyen]);
+  }, [content, truyen]);
 
   // Feature #3: periodically persist listening progress while playing, and once on pause
   useEffect(() => {
@@ -151,11 +151,11 @@ export default function TrangNgheTruyen() {
       fetch(`/api/stories/${truyen.slug}/progress`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ kind: "listen", chapterNo: soChuong, positionSeconds: thoiGianHienTai, voice: giongDangChon }),
+        body: JSON.stringify({ kind: "listen", chapterNo: chapterCount, positionSeconds: thoiGianHienTai, voice: giongDangChon }),
       }).catch(() => {});
     }, 5000);
     return () => clearInterval(id);
-  }, [truyen, dangPhat, soChuong, thoiGianHienTai, giongDangChon]);
+  }, [truyen, dangPhat, chapterCount, thoiGianHienTai, giongDangChon]);
 
   // Feature #8 (second half): once the listener is ~80% through the chapter,
   // silently queue the remaining chapters' audio. Gated to Admin because
@@ -164,45 +164,45 @@ export default function TrangNgheTruyen() {
   useEffect(() => {
     if (!truyen || !laAdmin || !dangPhat || thoiLuong <= 0) return;
     const fraction = thoiGianHienTai / thoiLuong;
-    if (fraction >= 0.8 && !secondHalfTriggeredRef.current.has(soChuong)) {
-      secondHalfTriggeredRef.current.add(soChuong);
+    if (fraction >= 0.8 && !secondHalfTriggeredRef.current.has(chapterCount)) {
+      secondHalfTriggeredRef.current.add(chapterCount);
       fetch(`/api/stories/${truyen.slug}/audio/pregenerate`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ voiceId: giongDangChon, afterChapter: soChuong, phase: "second" }),
+        body: JSON.stringify({ voiceId: giongDangChon, afterChapter: chapterCount, phase: "second" }),
       }).catch(() => {});
     }
-  }, [truyen, laAdmin, dangPhat, thoiGianHienTai, thoiLuong, soChuong, giongDangChon]);
+  }, [truyen, laAdmin, dangPhat, thoiGianHienTai, thoiLuong, chapterCount, giongDangChon]);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
   if (!truyen) return notFound();
 
-  const giongHienTai = trangThaiGiong[giongDangChon] ?? { trangThai: "chua_tao" as TrangThaiGiong };
+  const giongHienTai = trangThaiGiong[giongDangChon] ?? { status: "chua_tao" as TrangThaiGiong };
 
   // ADMIN: tao audio that cho 1 giong
   const taoAudioChoGiong = async (voiceId: string) => {
-    setTrangThaiGiong((prev) => ({ ...prev, [voiceId]: { trangThai: "dang_tao" } }));
+    setTrangThaiGiong((prev) => ({ ...prev, [voiceId]: { status: "dang_tao" } }));
     try {
       const res = await fetch(`${AUDIO_SERVICE_URL}/audio/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: noiDung, voiceId }),
+        body: JSON.stringify({ text: content, voiceId }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: { url: string } = await res.json();
-      setTrangThaiGiong((prev) => ({ ...prev, [voiceId]: { trangThai: "ready", url: data.url } }));
+      setTrangThaiGiong((prev) => ({ ...prev, [voiceId]: { status: "ready", url: data.url } }));
 
       // Feature #8 (first half): silently start generating the next chapters in the
       // background now that this chapter's audio exists.
       fetch(`/api/stories/${truyen.slug}/audio/pregenerate`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ voiceId, afterChapter: soChuong, phase: "first" }),
+        body: JSON.stringify({ voiceId, afterChapter: chapterCount, phase: "first" }),
       }).catch(() => {});
     } catch {
       setTrangThaiGiong((prev) => ({
         ...prev,
-        [voiceId]: { trangThai: "failed", loi: "Không tạo được audio (kiểm tra audio-service + GEMINI_API_KEY)" },
+        [voiceId]: { status: "failed", loi: "Không tạo được audio (kiểm tra audio-service + GEMINI_API_KEY)" },
       }));
     }
   };
@@ -212,7 +212,7 @@ export default function TrangNgheTruyen() {
     setDangTaoHangLoat(true);
     for (const g of GIONG_DOC) {
       const hienTai = trangThaiGiong[g.id];
-      if (hienTai?.trangThai === "ready") continue;
+      if (hienTai?.status === "ready") continue;
       await taoAudioChoGiong(g.id);
     }
     setDangTaoHangLoat(false);
@@ -262,34 +262,34 @@ export default function TrangNgheTruyen() {
   const mauTrangThai = (t: TrangThaiGiong) =>
     t === "ready" ? "badge--success" : t === "failed" ? "badge--danger" : t === "dang_tao" ? "badge--warning" : "badge--gray";
 
-  const chuongTiep = truyen.soChuong > soChuong ? soChuong + 1 : null;
-  const chuongTruoc = soChuong > 1 ? soChuong - 1 : null; // Feature #9
+  const chuongTiep = truyen.chapterCount > chapterCount ? chapterCount + 1 : null;
+  const chuongTruoc = chapterCount > 1 ? chapterCount - 1 : null; // Feature #9
 
   return (
     <div className="page">
-      <SiteNavbar nguoiDung={nguoiDung!} active="truyen" onDangXuat={dangXuat} />
+      <SiteNavbar user={user!} active="truyen" onDangXuat={logout} />
       <main className="container">
         <h1 className="section-title">Nghe truyện bằng giọng AI</h1>
 
         <div className="listen-layout">
           <div className="player-card">
             <div className="player-head">
-              <div className="cover-chip" style={{ background: truyen.mauNen }}>
-                {chuCaiBia(truyen.tieuDe)}
+              <div className="cover-chip" style={{ background: truyen.coverColor }}>
+                {getCoverInitial(truyen.title)}
               </div>
               <div>
-                <h3>{truyen.tieuDe}</h3>
-                <p>Chương {soChuong} {truyen.cacChuong?.[soChuong - 1]?.tieuDe ? `: ${truyen.cacChuong[soChuong - 1].tieuDe}` : ""}</p>
+                <h3>{truyen.title}</h3>
+                <p>Chương {chapterCount} {truyen.chapters?.[chapterCount - 1]?.title ? `: ${truyen.chapters[chapterCount - 1].title}` : ""}</p>
                 <span className="badge badge--purple">
-                  Giọng {GIONG_DOC.find((g) => g.id === giongDangChon)?.nhan} · {GIONG_DOC.find((g) => g.id === giongDangChon)?.moTa}
+                  Giọng {GIONG_DOC.find((g) => g.id === giongDangChon)?.nhan} · {GIONG_DOC.find((g) => g.id === giongDangChon)?.shortDescription}
                 </span>{" "}
-                <span className={`badge ${mauTrangThai(giongHienTai.trangThai)}`}>
-                  {giongHienTai.trangThai === "ready" ? "Audio sẵn sàng" : nhanTrangThai(giongHienTai.trangThai)}
+                <span className={`badge ${mauTrangThai(giongHienTai.status)}`}>
+                  {giongHienTai.status === "ready" ? "Audio sẵn sàng" : nhanTrangThai(giongHienTai.status)}
                 </span>
               </div>
             </div>
 
-            {giongHienTai.trangThai === "failed" && (
+            {giongHienTai.status === "failed" && (
               <div className="error-banner">{giongHienTai.loi ?? "Tạo audio thất bại."}</div>
             )}
 
@@ -401,7 +401,7 @@ export default function TrangNgheTruyen() {
             <button className="link" onClick={() => setHienVanBan((v) => !v)} style={{ fontSize: 13 }}>
               {hienVanBan ? "▾" : "▸"} Đọc bằng văn bản
             </button>
-            {hienVanBan && <p style={{ fontSize: 13.5, lineHeight: 1.7, marginTop: 10 }}>{noiDung}</p>}
+            {hienVanBan && <p style={{ fontSize: 13.5, lineHeight: 1.7, marginTop: 10 }}>{content}</p>}
 
             {/* Feature #9: back-chapter link added alongside the existing next-chapter one */}
             <div style={{ marginTop: 16, display: "flex", justifyContent: "space-between" }}>
@@ -423,7 +423,7 @@ export default function TrangNgheTruyen() {
           <div className="voice-card">
             <h4 style={{ margin: "0 0 14px", fontSize: 14 }}>Chọn giọng đọc</h4>
             {GIONG_DOC.map((g) => {
-              const tt = trangThaiGiong[g.id]?.trangThai ?? "chua_tao";
+              const tt = trangThaiGiong[g.id]?.status ?? "chua_tao";
               const coTheChon = laAdmin || tt === "ready"; // member chi chon duoc giong da san sang
               return (
                 <div
@@ -439,7 +439,7 @@ export default function TrangNgheTruyen() {
                       onChange={() => coTheChon && chonGiongKhac(g.id)}
                       disabled={!coTheChon}
                     />
-                    {g.nhan} – {g.moTa}
+                    {g.nhan} – {g.shortDescription}
                   </label>
                   {laAdmin ? (
                     <button
@@ -477,7 +477,7 @@ export default function TrangNgheTruyen() {
 
             <h4 style={{ margin: "20px 0 10px", fontSize: 14 }}>Trạng thái tạo audio</h4>
             {GIONG_DOC.map((g) => {
-              const tt = trangThaiGiong[g.id]?.trangThai ?? "chua_tao";
+              const tt = trangThaiGiong[g.id]?.status ?? "chua_tao";
               return (
                 <div key={g.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 6 }}>
                   <span>{g.nhan}</span>

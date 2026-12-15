@@ -2,18 +2,18 @@
 // Dùng thư viện "pg" cho Postgres thật (dev/production).
 // Khi chạy test, DATABASE_URL = "pglite://memory" -> dùng PGlite (Postgres chạy trong bộ nhớ, không cần cài đặt).
 import { Pool, type PoolClient } from "pg"; // Thư viện kết nối PostgreSQL
-import { layCauHinh } from "./config"; // Lấy chuỗi kết nối
+import { getConfig } from "./config"; // Lấy chuỗi kết nối
 
 // Giao diện chung mà mọi repository dùng, không phụ thuộc đang chạy Postgres thật hay PGlite
-export interface CoSoDuLieu {
+export interface Database {
   // Chạy 1 câu SQL có tham số ($1, $2...) và trả về mảng các dòng kết quả
-  truyVan<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
   // Chạy nhiều câu SQL liền nhau (không tham số), dùng để tạo bảng
-  chayNhieuLenh(sql: string): Promise<void>;
+  execMany(sql: string): Promise<void>;
   // Chạy một nhóm thao tác trong 1 transaction: hoặc tất cả thành công, hoặc tất cả bị hủy
-  giaoDich<T>(fn: (tx: CoSoDuLieu) => Promise<T>): Promise<T>;
+  transaction<T>(fn: (tx: Database) => Promise<T>): Promise<T>;
   // Đóng kết nối
-  dong(): Promise<void>;
+  close(): Promise<void>;
 }
 
 // Câu lệnh SQL tạo các bảng (IF NOT EXISTS: đã có thì bỏ qua)
@@ -188,35 +188,35 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications (user
 `;
 
 // ----- Cài đặt cho Postgres thật (thư viện pg) -----
-class CoSoDuLieuPg implements CoSoDuLieu {
-  // ketNoi là cả Pool (dùng chung nhiều kết nối) hoặc 1 PoolClient (kết nối riêng trong transaction)
-  constructor(private ketNoi: Pool | PoolClient, private laGiaoDich = false) {}
+class PgDatabase implements Database {
+  // connection là cả Pool (dùng chung nhiều kết nối) hoặc 1 PoolClient (kết nối riêng trong transaction)
+  constructor(private connection: Pool | PoolClient, private inTransaction = false) {}
 
-  async truyVan<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     // Gửi câu SQL kèm tham số lên Postgres (tham số truyền riêng nên không bị SQL injection)
-    const r = await this.ketNoi.query(sql, params);
+    const r = await this.connection.query(sql, params);
     // Chỉ lấy phần các dòng kết quả
     return r.rows as T[];
   }
 
-  async chayNhieuLenh(sql: string): Promise<void> {
+  async execMany(sql: string): Promise<void> {
     // Không truyền tham số nên Postgres cho phép chạy nhiều câu một lúc
-    await this.ketNoi.query(sql);
+    await this.connection.query(sql);
   }
 
-  async giaoDich<T>(fn: (tx: CoSoDuLieu) => Promise<T>): Promise<T> {
+  async transaction<T>(fn: (tx: Database) => Promise<T>): Promise<T> {
     // Không hỗ trợ transaction lồng nhau để code đơn giản
-    if (this.laGiaoDich) throw new Error("Không hỗ trợ giaoDich lồng nhau");
+    if (this.inTransaction) throw new Error("Không hỗ trợ transaction lồng nhau");
     // Mượn riêng 1 kết nối từ pool (mọi lệnh trong transaction phải đi cùng 1 kết nối)
-    const client = await (this.ketNoi as Pool).connect();
+    const client = await (this.connection as Pool).connect();
     try {
       // Bắt đầu transaction
       await client.query("BEGIN");
       // Chạy các thao tác, truyền vào đối tượng dùng kết nối riêng này
-      const ketQua = await fn(new CoSoDuLieuPg(client, true));
+      const txResult = await fn(new PgDatabase(client, true));
       // Thành công hết -> lưu lại
       await client.query("COMMIT");
-      return ketQua;
+      return txResult;
     } catch (e) {
       // Có lỗi -> hủy toàn bộ thay đổi của transaction
       await client.query("ROLLBACK");
@@ -227,75 +227,75 @@ class CoSoDuLieuPg implements CoSoDuLieu {
     }
   }
 
-  async dong(): Promise<void> {
+  async close(): Promise<void> {
     // Đóng cả pool (chỉ đóng được khi đang giữ Pool, không phải client của transaction)
-    if (!this.laGiaoDich) await (this.ketNoi as Pool).end();
+    if (!this.inTransaction) await (this.connection as Pool).end();
   }
 }
 
 // ----- Cài đặt cho PGlite (Postgres trong bộ nhớ, chỉ dùng khi test) -----
 // Giao diện tối thiểu của PGlite mà ta cần (tránh phụ thuộc kiểu của thư viện)
-interface PgliteTuongThich {
+interface PgliteCompatible {
   query(sql: string, params?: unknown[]): Promise<{ rows: unknown[] }>;
   exec(sql: string): Promise<unknown>;
 }
-class CoSoDuLieuPglite implements CoSoDuLieu {
+class PgliteDatabase implements Database {
   constructor(
-    private pg: PgliteTuongThich, // Đối tượng PGlite (hoặc transaction của nó)
-    private dongFn: () => Promise<void>, // Hàm đóng DB
-    private laGiaoDich = false,
+    private pg: PgliteCompatible, // Đối tượng PGlite (hoặc transaction của nó)
+    private closeFn: () => Promise<void>, // Hàm đóng DB
+    private inTransaction = false,
   ) {}
 
-  async truyVan<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     // Chạy câu SQL và lấy các dòng
     const r = await this.pg.query(sql, params);
     return r.rows as T[];
   }
 
-  async chayNhieuLenh(sql: string): Promise<void> {
+  async execMany(sql: string): Promise<void> {
     // exec cho phép nhiều câu SQL
     await this.pg.exec(sql);
   }
 
-  async giaoDich<T>(fn: (tx: CoSoDuLieu) => Promise<T>): Promise<T> {
-    if (this.laGiaoDich) throw new Error("Không hỗ trợ giaoDich lồng nhau");
+  async transaction<T>(fn: (tx: Database) => Promise<T>): Promise<T> {
+    if (this.inTransaction) throw new Error("Không hỗ trợ transaction lồng nhau");
     // PGlite có sẵn hàm transaction: tự COMMIT khi xong, tự ROLLBACK khi lỗi
-    const goc = this.pg as unknown as { transaction<R>(cb: (tx: PgliteTuongThich) => Promise<R>): Promise<R> };
-    return goc.transaction((tx) => fn(new CoSoDuLieuPglite(tx, this.dongFn, true)));
+    const goc = this.pg as unknown as { transaction<R>(cb: (tx: PgliteCompatible) => Promise<R>): Promise<R> };
+    return goc.transaction((tx) => fn(new PgliteDatabase(tx, this.closeFn, true)));
   }
 
-  async dong(): Promise<void> {
-    await this.dongFn();
+  async close(): Promise<void> {
+    await this.closeFn();
   }
 }
 
 // Lưu "lời hứa" kết nối vào biến toàn cục để Next.js tải lại code (hot reload) không mở thêm kết nối mới
-const g = globalThis as unknown as { __truyenAiDb?: Promise<CoSoDuLieu> };
+const g = globalThis as unknown as { __truyenAiDb?: Promise<Database> };
 
 // Tạo kết nối mới theo DATABASE_URL, rồi tạo bảng nếu chưa có
-async function khoiTao(): Promise<CoSoDuLieu> {
-  const url = layCauHinh().databaseUrl;
-  let db: CoSoDuLieu;
+async function initialize(): Promise<Database> {
+  const url = getConfig().databaseUrl;
+  let db: Database;
   if (url.startsWith("pglite://")) {
     // Chế độ test: nạp PGlite khi cần (import động nên production không phải cài thư viện này)
     const { PGlite } = await import("@electric-sql/pglite");
     const pg = new PGlite();
     // Chờ PGlite khởi động xong
     await pg.waitReady;
-    db = new CoSoDuLieuPglite(pg as unknown as PgliteTuongThich, () => pg.close());
+    db = new PgliteDatabase(pg as unknown as PgliteCompatible, () => pg.close());
   } else {
     // Chế độ thật: tạo pool kết nối tới PostgreSQL
-    db = new CoSoDuLieuPg(new Pool({ connectionString: url }));
+    db = new PgDatabase(new Pool({ connectionString: url }));
   }
   // Tạo bảng (đã có thì bỏ qua)
-  await db.chayNhieuLenh(SCHEMA);
+  await db.execMany(SCHEMA);
   return db;
 }
 
 // Lấy kết nối DB (tạo ở lần gọi đầu tiên, sau đó dùng lại)
-export function layCoSoDuLieu(): Promise<CoSoDuLieu> {
+export function getDatabase(): Promise<Database> {
   // Chưa có thì tạo; nếu khởi tạo lỗi thì bỏ cache để lần sau thử lại
-  g.__truyenAiDb ??= khoiTao().catch((e) => {
+  g.__truyenAiDb ??= initialize().catch((e) => {
     g.__truyenAiDb = undefined;
     throw e;
   });
@@ -303,21 +303,21 @@ export function layCoSoDuLieu(): Promise<CoSoDuLieu> {
 }
 
 // Đóng kết nối (dùng khi script chạy xong, nếu không tiến trình sẽ không thoát)
-export async function dongCoSoDuLieu() {
+export async function closeDatabase() {
   // Không có kết nối thì thôi
   if (!g.__truyenAiDb) return;
   const db = await g.__truyenAiDb;
   g.__truyenAiDb = undefined;
-  await db.dong();
+  await db.close();
 }
 
 /** Dùng trong test: đưa DB về trạng thái trống để mỗi test độc lập. */
-export async function datLaiCoSoDuLieu() {
+export async function resetDatabase() {
   // Chặn dùng nhầm ngoài môi trường test (lệnh này xóa sạch dữ liệu!)
-  if (process.env.NODE_ENV !== "test") throw new Error("datLaiCoSoDuLieu chỉ được dùng khi test");
+  if (process.env.NODE_ENV !== "test") throw new Error("resetDatabase chỉ được dùng khi test");
   // Giữ nguyên kết nối (tạo lại PGlite mỗi test rất chậm), chỉ xóa sạch dữ liệu các bảng (CASCADE xử lý khóa ngoại)
-  const db = await layCoSoDuLieu();
-  await db.chayNhieuLenh(
+  const db = await getDatabase();
+  await db.execMany(
     `TRUNCATE users, sessions, password_reset_tokens, admin_audit_logs, audio_chapters,
               favorites, reading_progress, story_likes, story_comments,
               posts, post_comments, post_likes, notifications
@@ -326,9 +326,9 @@ export async function datLaiCoSoDuLieu() {
 }
 
 // Chọn kết nối để chạy lệnh: nếu đang trong transaction thì dùng kết nối của transaction, không thì dùng kết nối chung
-export async function chonKetNoi(db?: CoSoDuLieu): Promise<CoSoDuLieu> {
-  return db ?? (await layCoSoDuLieu());
+export async function pickConnection(db?: Database): Promise<Database> {
+  return db ?? (await getDatabase());
 }
 
 // Kiểm tra chuỗi có đúng định dạng UUID không (cột kiểu UUID mà truyền chuỗi sai định dạng thì Postgres báo lỗi, nên kiểm tra trước)
-export const laUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+export const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);

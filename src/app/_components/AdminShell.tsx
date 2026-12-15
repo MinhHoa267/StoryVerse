@@ -3,7 +3,7 @@
 // Khung giao diện dùng chung cho mọi trang Admin: sidebar tối bên trái + thanh trên cùng.
 // Mỗi trang admin chỉ cần bọc nội dung của mình trong <AdminShell active="..." title="...">.
 import Link from "next/link";
-import type { NguoiDung } from "@/lib/clientAuth";
+import type { User } from "@/lib/clientAuth";
 
 const NHOM_MENU = [
   {
@@ -17,7 +17,7 @@ const NHOM_MENU = [
       { key: "chuong", href: "/admin/chuong", nhan: "Chương" },
       { key: "the-loai", href: "/admin/the-loai", nhan: "Thể loại" },
       { key: "audio", href: "/admin/audio", nhan: "Audio AI" },
-      { key: "cong-dong", href: "/admin/cong-dong", nhan: "Duyệt cộng đồng" },
+      { key: "cong-close", href: "/admin/cong-close", nhan: "Duyệt cộng đồng" },
     ],
   },
   {
@@ -33,13 +33,13 @@ const NHOM_MENU = [
 export function AdminShell({
   active,
   title,
-  nguoiDung,
+  user,
   onDangXuat,
   children,
 }: {
   active: string;
   title: string;
-  nguoiDung: NguoiDung;
+  user: User;
   onDangXuat: () => void;
   children: React.ReactNode;
 }) {
@@ -70,7 +70,7 @@ export function AdminShell({
         ))}
 
         <div className="admin-sidebar__footer">
-          {nguoiDung.displayName} ·{" "}
+          {user.displayName} ·{" "}
           <button
             onClick={onDangXuat}
             className="link"
@@ -90,7 +90,7 @@ export function AdminShell({
               🔔<span className="dot">5</span>
             </span>
             <div className="avatar" style={{ background: "#f59e0b" }}>
-              {nguoiDung.displayName?.trim()?.[0]?.toUpperCase() ?? "A"}
+              {user.displayName?.trim()?.[0]?.toUpperCase() ?? "A"}
             </div>
             <strong style={{ fontSize: 13.5 }}>Admin</strong>
           </div>

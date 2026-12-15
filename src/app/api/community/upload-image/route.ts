@@ -10,9 +10,9 @@
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { baoVeBangXacThuc } from "@/lib/guard";
-import { traJson } from "@/lib/http";
-import { loiYeuCauSai } from "@/lib/errors";
+import { withAuth } from "@/lib/guard";
+import { sendJson } from "@/lib/http";
+import { badRequestError } from "@/lib/errors";
 
 const ALLOWED_TYPES: Record<string, string> = {
   "image/png": "png",
@@ -22,14 +22,14 @@ const ALLOWED_TYPES: Record<string, string> = {
 };
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
-export const POST = baoVeBangXacThuc(async (req) => {
+export const POST = withAuth(async (req) => {
   const form = await req.formData();
   const file = form.get("file");
-  if (!(file instanceof File)) throw loiYeuCauSai("MISSING_FILE", "No file was uploaded");
+  if (!(file instanceof File)) throw badRequestError("MISSING_FILE", "No file was uploaded");
 
   const ext = ALLOWED_TYPES[file.type];
-  if (!ext) throw loiYeuCauSai("UNSUPPORTED_TYPE", "Only PNG, JPEG, WEBP or GIF images are allowed");
-  if (file.size > MAX_SIZE_BYTES) throw loiYeuCauSai("FILE_TOO_LARGE", "Image must be 5MB or smaller");
+  if (!ext) throw badRequestError("UNSUPPORTED_TYPE", "Only PNG, JPEG, WEBP or GIF images are allowed");
+  if (file.size > MAX_SIZE_BYTES) throw badRequestError("FILE_TOO_LARGE", "Image must be 5MB or smaller");
 
   const fileName = `${randomUUID()}.${ext}`;
   const dir = path.join(process.cwd(), "public", "uploads", "posts");
@@ -37,5 +37,5 @@ export const POST = baoVeBangXacThuc(async (req) => {
   const bytes = Buffer.from(await file.arrayBuffer());
   await fs.writeFile(path.join(dir, fileName), bytes);
 
-  return traJson({ imageUrl: `/uploads/posts/${fileName}` }, 201);
+  return sendJson({ imageUrl: `/uploads/posts/${fileName}` }, 201);
 });

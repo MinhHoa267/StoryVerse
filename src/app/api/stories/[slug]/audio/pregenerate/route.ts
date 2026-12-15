@@ -9,21 +9,21 @@
 // POST /audio/generate-batch (itself fire-and-forget on that side — see
 // audio-service's AudioController). We don't await the generation here
 // either: we just hand off the batch and return immediately.
-import { baoVeBangXacThuc } from "@/lib/guard";
-import { traJson, docJson } from "@/lib/http";
-import { loiKhongTimThay } from "@/lib/errors";
-import { kiemTraDuLieu, pregenerateAudioSchema } from "@/lib/validation";
-import { timTheoSlug } from "@/lib/mockStories";
+import { withAuth } from "@/lib/guard";
+import { sendJson, readJson } from "@/lib/http";
+import { notFoundError } from "@/lib/errors";
+import { validateData, pregenerateAudioSchema } from "@/lib/validation";
+import { findBySlug } from "@/lib/mockStories";
 
 const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://localhost:3001";
 
-export const POST = baoVeBangXacThuc<{ slug: string }>(
+export const POST = withAuth<{ slug: string }>(
   async (req, { params }) => {
-    const truyen = timTheoSlug(decodeURIComponent(params.slug));
-    if (!truyen) throw loiKhongTimThay("Story does not exist");
+    const truyen = findBySlug(decodeURIComponent(params.slug));
+    if (!truyen) throw notFoundError("Story does not exist");
 
-    const input = kiemTraDuLieu(pregenerateAudioSchema, await docJson(req));
-    const totalChapters = truyen.soChuong;
+    const input = validateData(pregenerateAudioSchema, await readJson(req));
+    const totalChapters = truyen.chapterCount;
 
     // Every chapter after the one the admin just generated
     const remainingChapterNumbers: number[] = [];
@@ -34,14 +34,14 @@ export const POST = baoVeBangXacThuc<{ slug: string }>(
       input.phase === "first" ? remainingChapterNumbers.slice(0, half) : remainingChapterNumbers.slice(half);
 
     if (targetChapterNumbers.length === 0) {
-      return traJson({ queued: 0, chapters: [] });
+      return sendJson({ queued: 0, chapters: [] });
     }
 
     const items = targetChapterNumbers.map((chapterNo) => {
       const chapterText =
-        truyen.cacChuong?.[chapterNo - 1]?.noiDung ??
-        truyen.noiDungChuongDau ??
-        `Đây là đoạn văn mẫu của truyện ${truyen.tieuDe}, chương ${chapterNo}.`;
+        truyen.chapters?.[chapterNo - 1]?.content ??
+        truyen.firstChapterContent ??
+        `Đây là đoạn văn mẫu của truyện ${truyen.title}, chương ${chapterNo}.`;
       return { text: chapterText, voiceId: input.voiceId };
     });
 
@@ -54,7 +54,7 @@ export const POST = baoVeBangXacThuc<{ slug: string }>(
       console.error("[pregenerate] failed to reach audio-service:", e);
     });
 
-    return traJson({ queued: items.length, chapters: targetChapterNumbers });
+    return sendJson({ queued: items.length, chapters: targetChapterNumbers });
   },
   { roles: ["ADMIN"] },
 );

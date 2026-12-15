@@ -16,7 +16,7 @@ export interface Config {
 let cached: Config | undefined;
 
 // Hàm đọc một số nguyên dương từ chuỗi môi trường; nếu sai/thiếu thì dùng giá trị mặc định d
-const docSoNguyen = (v: string | undefined, d: number) => {
+const parsePositiveInt = (v: string | undefined, d: number) => {
   // Đổi chuỗi sang số
   const n = Number(v);
   // Hợp lệ (là số hữu hạn và > 0) thì làm tròn xuống, ngược lại trả về mặc định
@@ -24,7 +24,7 @@ const docSoNguyen = (v: string | undefined, d: number) => {
 };
 
 // Lấy cấu hình ứng dụng (đọc lần đầu, các lần sau trả từ cache)
-export function layCauHinh(): Config {
+export function getConfig(): Config {
   // Đã đọc rồi thì trả luôn
   if (cached) return cached;
   // Lấy tất cả biến môi trường
@@ -44,13 +44,13 @@ export function layCauHinh(): Config {
   cached = {
     jwtSecret: secret,
     // Access token mặc định sống 15 phút
-    accessTtlSeconds: docSoNguyen(env.ACCESS_TOKEN_TTL_SECONDS, 15 * 60),
+    accessTtlSeconds: parsePositiveInt(env.ACCESS_TOKEN_TTL_SECONDS, 15 * 60),
     // Refresh token mặc định sống 30 ngày
-    refreshTtlSeconds: docSoNguyen(env.REFRESH_TOKEN_TTL_SECONDS, 30 * 24 * 3600),
+    refreshTtlSeconds: parsePositiveInt(env.REFRESH_TOKEN_TTL_SECONDS, 30 * 24 * 3600),
     // Token đặt lại mật khẩu mặc định sống 30 phút
-    resetTtlSeconds: docSoNguyen(env.RESET_TOKEN_TTL_SECONDS, 30 * 60),
+    resetTtlSeconds: parsePositiveInt(env.RESET_TOKEN_TTL_SECONDS, 30 * 60),
     // bcrypt mặc định 10 vòng
-    bcryptRounds: docSoNguyen(env.BCRYPT_ROUNDS, 10),
+    bcryptRounds: parsePositiveInt(env.BCRYPT_ROUNDS, 10),
     // Chuỗi kết nối PostgreSQL; dev có giá trị mặc định khớp docker-compose.yml, production bắt buộc tự đặt
     databaseUrl: env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/truyenai",
     // Mặc định website chạy ở localhost:3000
@@ -63,6 +63,6 @@ export function layCauHinh(): Config {
 }
 
 // Xóa cache cấu hình (dùng trong test để đọc lại biến môi trường)
-export function datLaiBoNhoCauHinh() {
+export function resetConfigCache() {
   cached = undefined;
 }

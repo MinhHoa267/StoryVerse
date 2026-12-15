@@ -4,12 +4,12 @@
 // image stay "pending" until approved or rejected here; the author gets a
 // notification either way.
 import { useEffect, useState } from "react";
-import { layToken, useYeuCauDangNhap } from "@/lib/clientAuth";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 import { Spinner } from "../../_components/Spinner";
 
 function authHeaders(): HeadersInit {
-  const token = layToken();
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -22,7 +22,7 @@ interface PendingPost {
 }
 
 export default function TrangAdminCongDong() {
-  const { dangTai, nguoiDung, dangXuat, sanSang } = useYeuCauDangNhap(true);
+  const { loading, user, logout, ready } = useRequireAuth(true);
   const [pending, setPending] = useState<PendingPost[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -32,11 +32,11 @@ export default function TrangAdminCongDong() {
   };
 
   useEffect(() => {
-    if (sanSang) load();
+    if (ready) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sanSang]);
+  }, [ready]);
 
-  if (dangTai || !sanSang) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
   const decide = async (id: string, status: "approved" | "rejected") => {
     setBusyId(id);
@@ -53,7 +53,7 @@ export default function TrangAdminCongDong() {
   };
 
   return (
-    <AdminShell active="cong-dong" title="Duyệt bài đăng cộng đồng" nguoiDung={nguoiDung!} onDangXuat={dangXuat}>
+    <AdminShell active="cong-close" title="Duyệt bài đăng cộng đồng" user={user!} onDangXuat={logout}>
       <p style={{ color: "var(--text-muted)", marginBottom: 16, fontSize: 13.5 }}>
         Chỉ bài đăng có đính kèm hình ảnh mới cần duyệt — bài chỉ có văn bản được hiển thị ngay.
       </p>

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { layCoSoDuLieu } from "@/lib/db";
-import { layNhatKyQuanTri } from "@/lib/repositories/audit";
+import { getDatabase } from "@/lib/db";
+import { listAdminLogs } from "@/lib/repositories/audit";
 import { goiApi, taoQuanTri, khoiTaoLaiDb, dangKyNguoiDung, routes, validUser } from "./helpers";
 
 beforeEach(khoiTaoLaiDb);
@@ -46,7 +46,7 @@ describe("AD-14 ma trận phân quyền Chưa đăng nhập / User / Admin", () 
     const { memberToken, memberId } = await thietLap();
     const r = await goiApi(routes.adminRole.PATCH, { method: "PATCH", token: memberToken, body: { role: "ADMIN" }, ...thamSoId(memberId) });
     expect(r.status).toBe(403);
-    const row = (await (await layCoSoDuLieu()).truyVan<{ role: string }>("SELECT role FROM users WHERE id=$1", [memberId]))[0];
+    const row = (await (await getDatabase()).query<{ role: string }>("SELECT role FROM users WHERE id=$1", [memberId]))[0];
     expect(row.role).toBe("USER");
   });
 
@@ -114,7 +114,7 @@ describe("Phân quyền vai trò cho người dùng", () => {
     expect(r.status).toBe(200);
     expect(r.body.user.role).toBe("ADMIN");
     expect((await goiApi(routes.adminUsers.GET, { token: memberToken })).status).toBe(200);
-    const log = (await layNhatKyQuanTri()).at(-1)!;
+    const log = (await listAdminLogs()).at(-1)!;
     expect(log).toMatchObject({ action: "USER_ROLE_CHANGED", target_id: memberId, admin_id: admin.row.id, reason: "promote" });
     expect(log.metadata).toEqual({ from: "USER", to: "ADMIN" });
   });
@@ -160,7 +160,7 @@ describe("Khóa / mở khóa tài khoản", () => {
     expect(me.status).toBe(401); // phiên đã bị thu hồi
     const lg = await goiApi(routes.login.POST, { method: "POST", body: { identifier: validUser.email, password: validUser.password } });
     expect(lg.status).toBe(403);
-    expect((await layNhatKyQuanTri()).at(-1)).toMatchObject({ action: "USER_LOCKED", reason: "Vi phạm quy tắc" });
+    expect((await listAdminLogs()).at(-1)).toMatchObject({ action: "USER_LOCKED", reason: "Vi phạm quy tắc" });
   });
   it("mở khóa: đăng nhập lại được", async () => {
     const { admin, memberId } = await thietLap();
@@ -169,7 +169,7 @@ describe("Khóa / mở khóa tài khoản", () => {
     expect(un.body.user).toMatchObject({ isLocked: false, lockedReason: null });
     const lg = await goiApi(routes.login.POST, { method: "POST", body: { identifier: validUser.email, password: validUser.password } });
     expect(lg.status).toBe(200);
-    expect((await layNhatKyQuanTri()).at(-1)!.action).toBe("USER_UNLOCKED");
+    expect((await listAdminLogs()).at(-1)!.action).toBe("USER_UNLOCKED");
   });
   it("khóa bắt buộc có lý do -> 400", async () => {
     const { admin, memberId } = await thietLap();

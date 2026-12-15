@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { KHOA_LUU_TOKEN, useNguoiDung } from "@/lib/clientAuth";
+import { TOKEN_STORAGE_KEY, useUser } from "@/lib/clientAuth";
 import { SiteNavbar } from "./_components/SiteNavbar";
-import { DANH_SACH_TRUYEN, chuCaiBia } from "@/lib/mockStories";
+import { STORY_LIST, getCoverInitial } from "@/lib/mockStories";
 
 export default function TrangHome() {
-  const { dangTai, nguoiDung, setNguoiDung, dangXuat } = useNguoiDung();
+  const { loading, user, setUser, logout } = useUser();
 
   // Trong lúc đang kiểm tra token, hiển thị màn hình chờ ngắn gọn
-  if (dangTai) {
+  if (loading) {
     return (
       <div className="page">
         <div className="loading-screen">Đang tải…</div>
@@ -19,12 +19,12 @@ export default function TrangHome() {
   }
 
   // Chưa đăng nhập -> hiển thị form đăng nhập
-  if (!nguoiDung) {
-    return <ManHinhDangNhap onDangNhapThanhCong={(u) => setNguoiDung(u)} />;
+  if (!user) {
+    return <ManHinhDangNhap onDangNhapThanhCong={(u) => setUser(u)} />;
   }
 
   // Đã đăng nhập -> hiển thị trang chủ
-  return <ManHinhHome nguoiDung={nguoiDung} onDangXuat={dangXuat} />;
+  return <ManHinhHome user={user} onDangXuat={logout} />;
 }
 
 // ===================== Login screen (shown when there's no token yet) =====================
@@ -60,7 +60,7 @@ function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any
         setFormError(data?.error?.message ?? "Login failed, please try again.");
         return;
       }
-      localStorage.setItem(KHOA_LUU_TOKEN, data.accessToken);
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.accessToken);
       onDangNhapThanhCong(data.user);
     } catch {
       setFormError("Couldn't connect to the server. Check your connection and try again.");
@@ -140,13 +140,13 @@ function ManHinhDangNhap({ onDangNhapThanhCong }: { onDangNhapThanhCong: (u: any
 }
 
 // ===================== Màn hình Home (hiển thị sau khi đăng nhập) =====================
-function ManHinhHome({ nguoiDung, onDangXuat }: { nguoiDung: any; onDangXuat: () => void }) {
-  const moiCapNhat = DANH_SACH_TRUYEN.slice(0, 5);
-  const coverChips = DANH_SACH_TRUYEN.slice(0, 3);
+function ManHinhHome({ user, onDangXuat }: { user: any; onDangXuat: () => void }) {
+  const moiCapNhat = STORY_LIST.slice(0, 5);
+  const coverChips = STORY_LIST.slice(0, 3);
 
   return (
     <div className="page">
-      <SiteNavbar nguoiDung={nguoiDung} active="trang-chu" onDangXuat={onDangXuat} />
+      <SiteNavbar user={user} active="trang-chu" onDangXuat={onDangXuat} />
 
       <main className="container">
         <section className="hero-banner">
@@ -159,14 +159,14 @@ function ManHinhHome({ nguoiDung, onDangXuat }: { nguoiDung: any; onDangXuat: ()
           </div>
           <div className="hero-banner__covers">
             {coverChips.map((t) => (
-              <div key={t.slug} className="cover-chip" style={{ background: t.mauNen }}>
-                {chuCaiBia(t.tieuDe)}
+              <div key={t.slug} className="cover-chip" style={{ background: t.coverColor }}>
+                {getCoverInitial(t.title)}
               </div>
             ))}
           </div>
         </section>
 
-        {nguoiDung.role === "ADMIN" && (
+        {user.role === "ADMIN" && (
           <section className="admin-banner">
             <span>
               🛠️ Bạn đang đăng nhập với quyền <strong>Quản trị viên</strong>.
@@ -186,17 +186,17 @@ function ManHinhHome({ nguoiDung, onDangXuat }: { nguoiDung: any; onDangXuat: ()
         <div className="story-grid">
           {moiCapNhat.map((truyen) => (
             <article className="story-card" key={truyen.slug}>
-              <div className="story-card__cover" style={{ background: truyen.mauNen }}>
-                {truyen.noiDungChuongDau && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
-                {chuCaiBia(truyen.tieuDe)}
+              <div className="story-card__cover" style={{ background: truyen.coverColor }}>
+                {truyen.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
+                {getCoverInitial(truyen.title)}
               </div>
               <div className="story-card__body">
-                <h3 className="story-card__title">{truyen.tieuDe}</h3>
+                <h3 className="story-card__title">{truyen.title}</h3>
                 <p className="story-card__author">
-                  {truyen.tacGia} · {truyen.theLoai[0]}
+                  {truyen.author} · {truyen.genres[0]}
                 </p>
                 <p className="story-card__rating">
-                  ★ {truyen.danhGia.toFixed(1)} · {truyen.soChuong} chương
+                  ★ {truyen.rating.toFixed(1)} · {truyen.chapterCount} chương
                 </p>
                 <div className="story-card__actions">
                   <Link href={`/truyen/${truyen.slug}`} className="btn btn--sm btn--primary">
