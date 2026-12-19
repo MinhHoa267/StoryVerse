@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
-import { STORY_LIST, getCoverInitial } from "@/lib/mockStories";
+import { StoryCover } from "../_components/StoryCover";
+import { STORY_LIST } from "@/lib/mockStories";
 
 const SORT_OPTIONS = ["Mới nhất", "Phổ biến", "Đánh giá"] as const;
 
@@ -90,10 +91,9 @@ function StoriesPage() {
         <div className="story-grid">
           {filtered.map((story) => (
             <article className="story-card" key={story.slug}>
-              <div className="story-card__cover" style={{ background: story.coverColor }}>
+              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} className="story-card__cover">
                 {story.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
-                {getCoverInitial(story.title)}
-              </div>
+              </StoryCover>
               <div className="story-card__body">
                 <h3 className="story-card__title">{story.title}</h3>
                 <p className="story-card__author">

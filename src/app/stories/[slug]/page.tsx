@@ -9,7 +9,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
-import { findBySlug, getCoverInitial } from "@/lib/mockStories";
+import { StoryCover } from "../../_components/StoryCover";
+import { findBySlug } from "@/lib/mockStories";
 
 interface StoryComment {
   id: string;
@@ -41,16 +42,21 @@ export default function StoryDetailPage() {
   const [isFavorited, setIsFavorited] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
 
+  // Bug fix: "Đọc tiếp" previously always linked to chapter 1 — now it resumes
+  // from the reader's last saved reading progress for this story, if any.
+  const [resumeChapter, setResumeChapter] = useState(1);
+
   useEffect(() => {
     if (!story || !ready) return;
     let cancelled = false;
     const slug = story.slug;
     (async () => {
       try {
-        const [likesRes, commentsRes, favoritesRes] = await Promise.all([
+        const [likesRes, commentsRes, favoritesRes, progressRes] = await Promise.all([
           fetch(`/api/stories/${slug}/likes`, { headers: authHeaders() }),
           fetch(`/api/stories/${slug}/comments`, { headers: authHeaders() }),
           fetch(`/api/library/favorites`, { headers: authHeaders() }),
+          fetch(`/api/stories/${slug}/progress?kind=read`, { headers: authHeaders() }),
         ]);
         if (cancelled) return;
         if (likesRes.ok) {
@@ -65,6 +71,10 @@ export default function StoryDetailPage() {
         if (favoritesRes.ok) {
           const d = await favoritesRes.json();
           setIsFavorited(d.favorites.some((f: { storySlug: string }) => f.storySlug === slug));
+        }
+        if (progressRes.ok) {
+          const d: { progress: { chapterNo: number } | null } = await progressRes.json();
+          if (d.progress) setResumeChapter(d.progress.chapterNo);
         }
       } finally {
         if (!cancelled) setLoadingSocial(false);
@@ -151,9 +161,7 @@ export default function StoryDetailPage() {
       <SiteNavbar user={user!} active="stories" onLogout={logout} />
       <main className="container">
         <div className="detail-head">
-          <div className="detail-cover" style={{ background: story.coverColor }}>
-            {getCoverInitial(story.title)}
-          </div>
+          <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} className="detail-cover" />
           <div className="detail-info">
             <h1>{story.title}</h1>
             <p className="meta">
@@ -172,8 +180,8 @@ export default function StoryDetailPage() {
               {!loadingSocial && <> · ♥ {likeCount} lượt thích</>}
             </p>
             <div className="detail-actions">
-              <Link href={`/read/${story.slug}`} className="btn btn--primary">
-                ▶ Đọc tiếp · Chương 1
+              <Link href={`/read/${story.slug}?chapter=${resumeChapter}`} className="btn btn--primary">
+                ▶ {resumeChapter > 1 ? `Đọc tiếp · Chương ${resumeChapter}` : "Đọc tiếp · Chương 1"}
               </Link>
               <Link href={`/listen/${story.slug}`} className="btn btn--outline">
                 Nghe AI

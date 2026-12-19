@@ -248,9 +248,13 @@ input, select, textarea { font-family: inherit; }
 .theme-tabs { display: flex; gap: 6px; }
 .theme-tabs button { flex: 1; padding: 7px 0; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 12.5px; cursor: pointer; }
 .theme-tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+/* Bug fix: ".reader--light" previously set no background/color of its own —
+   it only relied on inheriting the page's defaults, while ".reader--dark" set
+   both explicitly. That asymmetry could leave stale colors behind when
+   switching themes back to light. Both themes now set their own background
+   and text color explicitly, so switching is always a clean reset. */
+.reader--light { background: var(--bg); color: var(--text); }
 .reader--light .reader-article { background: #fff; }
-.reader--sepia { background: #f5ecd9; }
-.reader--sepia .reader-article { color: #3b2f1c; }
 .reader--dark { background: #15161c; color: #d7d7df; }
 .reader--dark .reader-top { background: #1d1e26; border-color: #2b2c36; }
 .reader--dark .reader-side { background: #1d1e26; border-color: #2b2c36; }
@@ -315,6 +319,8 @@ input, select, textarea { font-family: inherit; }
 .admin-sidebar__brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; font-size: 16px; padding: 0 10px 20px; }
 .admin-sidebar__brand img { width: 30px; height: 30px; border-radius: 8px; }
 .admin-sidebar__brand small { display: block; font-weight: 500; font-size: 11px; color: var(--admin-text-dim); }
+.admin-sidebar__back { display: block; margin: 0 10px 16px; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--admin-border); font-size: 12.5px; font-weight: 600; color: var(--admin-text); text-decoration: none; }
+.admin-sidebar__back:hover { background: rgba(255,255,255,0.06); color: #fff; }
 .admin-sidebar__section { font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--admin-text-dim); margin: 14px 10px 6px; }
 .admin-sidebar__link { display: block; padding: 9px 10px; border-radius: var(--radius-sm); font-size: 13.5px; font-weight: 600; color: var(--admin-text); text-decoration: none; margin-bottom: 2px; }
 .admin-sidebar__link:hover { background: rgba(255,255,255,0.06); }

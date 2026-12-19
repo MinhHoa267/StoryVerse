@@ -263,7 +263,14 @@ export function findBySlug(slug: string): Story | undefined {
   return STORY_LIST.find((t) => t.slug === slug);
 }
 
-// Chữ cái hiển thị giữa ảnh bìa giả lập (thay vì ảnh thật, chưa có module upload ảnh)
+// Chữ cái hiển thị khi KHÔNG tải được ảnh bìa (dự phòng cho <StoryCover>)
 export function getCoverInitial(title: string): string {
   return title.trim()[0]?.toUpperCase() ?? "?";
+}
+
+// Ảnh bìa (poster) thật của truyện — tạo sẵn dưới public/covers/<slug>.png
+// (xem scripts/gen_covers.py). Khi dự án có module upload ảnh bìa thật từ
+// Admin, chỉ cần thay hàm này bằng field ảnh lấy từ CSDL.
+export function getCoverImageUrl(slug: string): string {
+  return `/covers/${slug}.png`;
 }

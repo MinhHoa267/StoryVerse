@@ -12,9 +12,9 @@ function authHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-const THEMES = ["light", "sepia", "dark"] as const;
+const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
-const THEME_LABEL: Record<Theme, string> = { light: "Sáng", sepia: "Sepia", dark: "Tối" };
+const THEME_LABEL: Record<Theme, string> = { light: "Sáng", dark: "Tối" };
 
 // Feature #1: remember the reader's font size + theme across reloads.
 // Stored in localStorage (per browser) since these are device-level display
@@ -27,7 +27,7 @@ interface ReaderPrefs {
 }
 
 function loadReaderPrefs(): ReaderPrefs {
-  const fallback: ReaderPrefs = { fontSize: 18, theme: "sepia" };
+  const fallback: ReaderPrefs = { fontSize: 18, theme: "light" };
   if (typeof window === "undefined") return fallback; // SSR: no localStorage yet
   try {
     const raw = localStorage.getItem(READER_PREFS_KEY);

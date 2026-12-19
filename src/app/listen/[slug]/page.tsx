@@ -20,7 +20,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
-import { findBySlug, getCoverInitial } from "@/lib/mockStories";
+import { StoryCover } from "../../_components/StoryCover";
+import { findBySlug } from "@/lib/mockStories";
 
 const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://localhost:3001";
 
@@ -274,9 +275,7 @@ export default function ListenPage() {
         <div className="listen-layout">
           <div className="player-card">
             <div className="player-head">
-              <div className="cover-chip" style={{ background: story.coverColor }}>
-                {getCoverInitial(story.title)}
-              </div>
+              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} className="cover-chip" />
               <div>
                 <h3>{story.title}</h3>
                 <p>Chương {chapterCount} {story.chapters?.[chapterCount - 1]?.title ? `: ${story.chapters[chapterCount - 1].title}` : ""}</p>

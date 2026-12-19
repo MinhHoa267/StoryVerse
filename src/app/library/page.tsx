@@ -9,7 +9,8 @@ import { useEffect, useState } from "react";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { Spinner } from "../_components/Spinner";
-import { STORY_LIST, findBySlug, getCoverInitial } from "@/lib/mockStories";
+import { StoryCover } from "../_components/StoryCover";
+import { STORY_LIST, findBySlug } from "@/lib/mockStories";
 
 function authHeaders(): HeadersInit {
   const token = getToken();
@@ -130,10 +131,9 @@ export default function LibraryPage() {
               {favoriteStories.map((t) => (
                 <div key={t.slug} className="story-card">
                   <Link href={`/stories/${t.slug}`} style={{ textDecoration: "none", color: "inherit" }}>
-                    <div className="story-card__cover" style={{ background: t.coverColor }}>
+                    <StoryCover slug={t.slug} title={t.title} coverColor={t.coverColor} className="story-card__cover">
                       {t.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
-                      {getCoverInitial(t.title)}
-                    </div>
+                    </StoryCover>
                     <div className="story-card__body">
                       <h3 className="story-card__title">{t.title}</h3>
                       <p className="story-card__author">
@@ -176,9 +176,7 @@ export default function LibraryPage() {
               return (
                 <div className="history-row" key={key}>
                   <div className="history-row__left">
-                    <div className="history-row__cover" style={{ background: t.coverColor }}>
-                      {getCoverInitial(t.title)}
-                    </div>
+                    <StoryCover slug={t.slug} title={t.title} coverColor={t.coverColor} className="history-row__cover" />
                     <div>
                       <div className="history-row__title">{t.title}</div>
                       <div className="history-row__meta">

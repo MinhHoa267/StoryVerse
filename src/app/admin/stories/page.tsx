@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
-import { STORY_LIST, getCoverInitial } from "@/lib/mockStories";
+import { StoryCover } from "../../_components/StoryCover";
+import { STORY_LIST } from "@/lib/mockStories";
 
 const STATUS_BADGE: Record<string, "primary" | "success" | "warning"> = {
   "Đang ra": "primary",
@@ -38,7 +39,14 @@ export default function AdminStoriesPage() {
           <tbody>
             {items.map((t) => (
               <tr key={t.slug}>
-                <td><div style={{ width: 32, height: 32, borderRadius: 8, background: t.coverColor, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{getCoverInitial(t.title)}</div></td>
+                <td>
+                  <StoryCover
+                    slug={t.slug}
+                    title={t.title}
+                    coverColor={t.coverColor}
+                    style={{ width: 32, height: 32, borderRadius: 8, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}
+                  />
+                </td>
                 <td>{t.title}</td>
                 <td>{t.author}</td>
                 <td>{t.genres.join(", ")}</td>

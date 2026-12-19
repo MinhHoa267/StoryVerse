@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { TOKEN_STORAGE_KEY, useUser } from "@/lib/clientAuth";
 import { SiteNavbar } from "./_components/SiteNavbar";
-import { STORY_LIST, getCoverInitial } from "@/lib/mockStories";
+import { StoryCover } from "./_components/StoryCover";
+import { STORY_LIST } from "@/lib/mockStories";
 
 export default function HomePage() {
   const { loading, user, setUser, logout } = useUser();
@@ -159,9 +160,7 @@ function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
           </div>
           <div className="hero-banner__covers">
             {coverChips.map((t) => (
-              <div key={t.slug} className="cover-chip" style={{ background: t.coverColor }}>
-                {getCoverInitial(t.title)}
-              </div>
+              <StoryCover key={t.slug} slug={t.slug} title={t.title} coverColor={t.coverColor} className="cover-chip" />
             ))}
           </div>
         </section>
@@ -186,10 +185,9 @@ function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
         <div className="story-grid">
           {recentlyUpdated.map((story) => (
             <article className="story-card" key={story.slug}>
-              <div className="story-card__cover" style={{ background: story.coverColor }}>
+              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} className="story-card__cover">
                 {story.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
-                {getCoverInitial(story.title)}
-              </div>
+              </StoryCover>
               <div className="story-card__body">
                 <h3 className="story-card__title">{story.title}</h3>
                 <p className="story-card__author">

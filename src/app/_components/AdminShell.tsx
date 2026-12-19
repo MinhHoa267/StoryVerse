@@ -54,6 +54,10 @@ export function AdminShell({
           </div>
         </div>
 
+        <Link href="/" className="admin-sidebar__back">
+          ‹ Về trang chủ
+        </Link>
+
         {MENU_GROUPS.map((group) => (
           <div key={group.group}>
             <div className="admin-sidebar__section">{group.group}</div>
