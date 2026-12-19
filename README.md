@@ -4,7 +4,7 @@ Chỉ gồm các chức năng: **U-01 Register, U-02 Login, U-03 Logout, U-04 Ch
 
 **Mô hình actor:** chỉ có 2 vai trò trong hệ thống là `USER` (người dùng đã đăng ký) và `ADMIN`. Người chưa đăng nhập không phải actor, chỉ gọi được API công khai (đăng ký, đăng nhập, quên/đặt lại mật khẩu).
 
-**Quy ước đặt tên:** tên file bằng tiếng Anh; tên function bằng tiếng Việt không dấu, camelCase (vd `dangKy`, `dangNhap`, `baoVeBangXacThuc`). Riêng `GET/POST/PATCH` của Next.js Route Handler bắt buộc giữ nguyên.
+**Quy ước đặt tên (đã cập nhật sau đợt refactor MVC):** toàn bộ tên file, biến, hàm, type, URL route đều bằng **tiếng Anh**, camelCase/PascalCase chuẩn (vd `register`, `login`, `withAuth`, `AccountPage`). Chỉ nội dung hiển thị cho người dùng cuối (label, placeholder, thông báo trong JSX) vẫn giữ **tiếng Việt** vì người dùng của app là người Việt. Riêng `GET/POST/PATCH` của Next.js Route Handler bắt buộc giữ nguyên theo chuẩn Next.js.
 
 Stack: Next.js (App Router, Route Handlers) · TypeScript · PostgreSQL (pg) · JWT (jose, HS256) · bcryptjs · zod · Vitest · Postman/newman.
 
@@ -61,14 +61,41 @@ Cần chạy server bằng `npm run dev` (hoặc đặt `EXPOSE_DEV_TOKENS=true`
 
 Lỗi trả dạng `{ "error": { "code", "message", "details?" } }` với mã 400/401/403/404/409.
 
-## Dùng bảo vệ cho API mới (các chức năng sau này)
+## Kiến trúc MVC (sau đợt refactor)
+
+Dự án được tổ chức lại theo mô hình MVC để dễ đọc/kiểm soát:
+
+| Lớp | Thư mục | Vai trò |
+|---|---|---|
+| **Model** | `src/lib/` | `db.ts` (kết nối Postgres), `repositories/*` (truy vấn SQL), `services/*` (logic nghiệp vụ), `guard.ts`/`rbac.ts` (xác thực & phân quyền), `tokens.ts`, `password.ts`, `mailer.ts`, `validation.ts` (zod schema), `clientAuth.ts` (hook phía client), `mockStories.ts` (dữ liệu mẫu) |
+| **Controller** | `src/controllers/` | Mỗi file (`authController.ts`, `adminUserController.ts`, `favoritesController.ts`, `historyController.ts`, `storySocialController.ts`, `communityController.ts`, `adminCommunityController.ts`, `notificationController.ts`, `audioController.ts`) nhận request, gọi Model, trả Response. Mỗi `route.ts` trong `src/app/api/**` chỉ còn 1-2 dòng gọi hàm controller tương ứng qua `withAuth(...)` (route cần đăng nhập) hoặc `publicRoute(...)` (route công khai) |
+| **View** | `src/app/**/page.tsx` + `src/app/_components/*` | Giao diện React (Client Components), chỉ gọi fetch tới API, không chứa logic nghiệp vụ |
+
+Dùng bảo vệ cho API mới (các chức năng sau này):
 ```ts
-import { baoVeBangXacThuc, yeuCauChuSoHuuHoacAdmin } from "@/lib/guard";
-export const DELETE = baoVeBangXacThuc<{ id: string }>(async (req, { auth, params }) => {
-  // yeuCauChuSoHuuHoacAdmin(auth, baiDang.authorId);
+import { withAuth } from "@/lib/guard";
+import { requireOwnerOrAdmin } from "@/lib/guard";
+export const DELETE = withAuth<{ id: string }>(async (req, { auth, params }) => {
+  // requireOwnerOrAdmin(auth, post.authorId);
   ...
 }, { roles: ["USER", "ADMIN"] });
 ```
+
+## Danh sách route (đã đổi sang tiếng Anh)
+
+| Route cũ | Route mới |
+|---|---|
+| `/dang-ky` | `/register` |
+| `/doc/:slug` | `/read/:slug` |
+| `/nghe/:slug` | `/listen/:slug` |
+| `/truyen`, `/truyen/:slug` | `/stories`, `/stories/:slug` |
+| `/cong-dong` | `/community` |
+| `/thu-vien` | `/library` |
+| `/tai-khoan` | `/account` |
+| `/the-loai` | `/genres` |
+| `/admin/*` (users, logs, chapters, genres, stories, community, audio) | giữ nguyên dưới `/admin/*`, chỉ các tham số/identifier con bên trong đã dịch |
+
+Query param cũng đã đổi: `?chuong=` → `?chapter=`, `?the-loai=` → `?genres=`.
 
 ## Ghi chú / giới hạn
 - Test trên Postgres thật sẽ `TRUNCATE` mọi bảng: tuyệt đối dùng một DB riêng (vd `truyenai_test`), không dùng DB dev/production.
