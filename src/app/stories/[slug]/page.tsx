@@ -15,8 +15,14 @@ import { findBySlug } from "@/lib/mockStories";
 interface StoryComment {
   id: string;
   content: string;
+  rating: number | null;
   displayName: string;
   createdAt: string;
+}
+
+interface RatingSummary {
+  average: number;
+  count: number;
 }
 
 function authHeaders(): HeadersInit {
@@ -29,16 +35,17 @@ export default function StoryDetailPage() {
   const params = useParams<{ slug: string }>();
   const story = findBySlug(params.slug);
 
-  // Feature #4: like + comments
+  // Feature #4: lượt thích công khai + bình luận (kèm sao đánh giá)
   const [likeCount, setLikeCount] = useState(0);
-  const [likedByMe, setLikedByMe] = useState(false);
-  const [likeBusy, setLikeBusy] = useState(false);
   const [comments, setComments] = useState<StoryComment[]>([]);
+  const [ratingSummary, setRatingSummary] = useState<RatingSummary | null>(null);
   const [newComment, setNewComment] = useState("");
+  const [newRating, setNewRating] = useState(0); // 0 = chưa chọn sao, 1-5 = đã chọn
   const [commentBusy, setCommentBusy] = useState(false);
   const [loadingSocial, setLoadingSocial] = useState(true);
 
-  // Feature #10: favorite button on this page too (library already lists favorites)
+  // Feature #10: nút "Yêu thích" — bấm là vừa lưu vào thư viện vừa tính 1
+  // lượt thích công khai (2 tính năng cũ đã gộp làm một, xem storySocialService).
   const [isFavorited, setIsFavorited] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
 
@@ -62,11 +69,11 @@ export default function StoryDetailPage() {
         if (likesRes.ok) {
           const d = await likesRes.json();
           setLikeCount(d.count);
-          setLikedByMe(d.likedByMe);
         }
         if (commentsRes.ok) {
-          const d = await commentsRes.json();
+          const d: { comments: StoryComment[]; ratingSummary: RatingSummary } = await commentsRes.json();
           setComments(d.comments);
+          setRatingSummary(d.ratingSummary);
         }
         if (favoritesRes.ok) {
           const d = await favoritesRes.json();
@@ -88,39 +95,34 @@ export default function StoryDetailPage() {
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
   if (!story) return notFound();
 
-  const toggleLike = async () => {
-    setLikeBusy(true);
-    try {
-      const res = await fetch(`/api/stories/${story.slug}/likes`, {
-        method: "POST",
-        headers: authHeaders(),
-      });
-      if (res.ok) {
-        const d = await res.json();
-        setLikedByMe(d.likedByMe);
-        setLikeCount(d.count);
-      }
-    } finally {
-      setLikeBusy(false);
-    }
-  };
-
+  // Gộp "Yêu thích" + "Thích": bấm 1 nút này vừa lưu/bỏ thư viện vừa
+  // cộng/trừ lượt thích công khai — server xử lý cả 2 trong 1 transaction,
+  // ở đây chỉ cần đọc likeCount server trả về để cập nhật ngay, không cần
+  // gọi thêm API đọc lượt thích.
   const toggleFavorite = async () => {
     setFavoriteBusy(true);
     try {
       if (isFavorited) {
-        await fetch(`/api/library/favorites/${encodeURIComponent(story.slug)}`, {
+        const res = await fetch(`/api/library/favorites/${encodeURIComponent(story.slug)}`, {
           method: "DELETE",
           headers: authHeaders(),
         });
-        setIsFavorited(false);
+        if (res.ok) {
+          const d: { likeCount: number } = await res.json();
+          setIsFavorited(false);
+          setLikeCount(d.likeCount);
+        }
       } else {
-        await fetch(`/api/library/favorites`, {
+        const res = await fetch(`/api/library/favorites`, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...authHeaders() },
           body: JSON.stringify({ storySlug: story.slug }),
         });
-        setIsFavorited(true);
+        if (res.ok) {
+          const d: { likeCount: number } = await res.json();
+          setIsFavorited(true);
+          setLikeCount(d.likeCount);
+        }
       }
     } finally {
       setFavoriteBusy(false);
@@ -135,15 +137,24 @@ export default function StoryDetailPage() {
       const res = await fetch(`/api/stories/${story.slug}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ content: newComment.trim() }),
+        body: JSON.stringify({ content: newComment.trim(), rating: newRating > 0 ? newRating : undefined }),
       });
       if (res.ok) {
-        const created = await res.json();
+        const created: { id: string; content: string; rating: number | null; createdAt: string; ratingSummary: RatingSummary } =
+          await res.json();
         setComments((prev) => [
-          { id: created.id, content: created.content, displayName: user?.displayName ?? "Bạn", createdAt: created.createdAt },
+          {
+            id: created.id,
+            content: created.content,
+            rating: created.rating,
+            displayName: user?.displayName ?? "Bạn",
+            createdAt: created.createdAt,
+          },
           ...prev,
         ]);
+        setRatingSummary(created.ratingSummary);
         setNewComment("");
+        setNewRating(0);
       }
     } finally {
       setCommentBusy(false);
@@ -155,6 +166,12 @@ export default function StoryDetailPage() {
     const realTitle = story.chapters?.[i]?.title;
     return realTitle ? `Chương ${i + 1}: ${realTitle}` : `Chương ${i + 1}`;
   });
+
+  // ★ hiển thị: nếu đã có ai chấm sao thật (qua bình luận) thì dùng điểm
+  // trung bình thật đó; chưa có đánh giá nào thì tạm hiện số mẫu như cũ.
+  const hasRealRatings = !!ratingSummary && ratingSummary.count > 0;
+  const displayRating = hasRealRatings ? ratingSummary!.average : story.rating;
+  const displayRatingCount = hasRealRatings ? ratingSummary!.count : story.ratingCount;
 
   return (
     <div className="page">
@@ -175,7 +192,7 @@ export default function StoryDetailPage() {
               ))}
             </div>
             <p className="meta">
-              ★ {story.rating.toFixed(1)} ({story.ratingCount.toLocaleString("vi-VN")} đánh giá) · {story.views}{" "}
+              ★ {displayRating.toFixed(1)} ({displayRatingCount.toLocaleString("vi-VN")} đánh giá) · {story.views}{" "}
               lượt xem · {story.chapterCount} chương
               {!loadingSocial && <> · ♥ {likeCount} lượt thích</>}
             </p>
@@ -186,11 +203,11 @@ export default function StoryDetailPage() {
               <Link href={`/listen/${story.slug}`} className="btn btn--outline">
                 Nghe AI
               </Link>
+              {/* Nút "Yêu thích" và "Thích" trước đây tách riêng, cùng icon tim
+                  nên trông dư thừa — nay gộp làm 1: bấm là vừa lưu thư viện
+                  vừa tính 1 lượt thích công khai. */}
               <button className="btn" onClick={toggleFavorite} disabled={favoriteBusy}>
                 {favoriteBusy ? <Spinner /> : isFavorited ? "♥ Đã yêu thích" : "♡ Yêu thích"}
-              </button>
-              <button className="btn" onClick={toggleLike} disabled={likeBusy}>
-                {likeBusy ? <Spinner /> : likedByMe ? "♥ Đã thích" : "♡ Thích"}
               </button>
             </div>
             <p className="detail-summary-title">Giới thiệu</p>
@@ -214,10 +231,24 @@ export default function StoryDetailPage() {
 
         <h2 className="section-title">Bình luận ({comments.length})</h2>
         <form className="post-card" onSubmit={submitComment} style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 8 }}>
+            <span style={{ fontSize: 13, color: "var(--text-muted)", marginRight: 8 }}>Chấm sao (không bắt buộc):</span>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setNewRating(n === newRating ? 0 : n)}
+                aria-label={`${n} sao`}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, padding: 2, color: n <= newRating ? "#f5a623" : "var(--text-faint)" }}
+              >
+                {n <= newRating ? "★" : "☆"}
+              </button>
+            ))}
+          </div>
           <textarea
             className="field"
             style={{ width: "100%", minHeight: 70, padding: 10, borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}
-            placeholder="Viết bình luận của bạn…"
+            placeholder="Viết bình luận của bạn… (mọi người sẽ thấy cả bình luận lẫn số sao bạn chấm)"
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
           />
@@ -242,6 +273,12 @@ export default function StoryDetailPage() {
                   {new Date(c.createdAt).toLocaleString("vi-VN")}
                 </div>
               </div>
+              {!!c.rating && (
+                <span style={{ marginLeft: "auto", color: "#f5a623", fontSize: 14, whiteSpace: "nowrap" }}>
+                  {"★".repeat(c.rating)}
+                  {"☆".repeat(5 - c.rating)}
+                </span>
+              )}
             </div>
             <p className="post-card__body">{c.content}</p>
           </div>

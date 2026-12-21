@@ -22,6 +22,35 @@ export async function toggleStoryLike(userId: string, storySlug: string, tx?: Da
   return true;
 }
 
+// Sets (not toggles) the current user's like state on a story. Idempotent —
+// used to keep "lượt thích công khai" in lock-step with "Yêu thích" (favorite),
+// since the two buttons were merged into one action.
+export async function setStoryLike(
+  userId: string,
+  storySlug: string,
+  liked: boolean,
+  tx?: Database,
+): Promise<void> {
+  const db = await pickConnection(tx);
+  if (liked) {
+    await db.query(
+      `INSERT INTO story_likes (id, user_id, story_slug) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, story_slug) DO NOTHING`,
+      [randomUUID(), userId, storySlug],
+    );
+  } else {
+    await db.query(`DELETE FROM story_likes WHERE user_id = $1 AND story_slug = $2`, [userId, storySlug]);
+  }
+}
+
+// Removes every like this user has given (used when "xóa tất cả" clears the
+// whole favorites library — since liking only ever happens via favoriting now,
+// clearing favorites must clear the matching likes too).
+export async function clearStoryLikesForUser(userId: string, tx?: Database): Promise<void> {
+  const db = await pickConnection(tx);
+  await db.query(`DELETE FROM story_likes WHERE user_id = $1`, [userId]);
+}
+
 // Total like count + whether the given user has liked this story
 export async function getStoryLikeInfo(
   storySlug: string,

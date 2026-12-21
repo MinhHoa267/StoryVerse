@@ -130,12 +130,17 @@ CREATE TABLE IF NOT EXISTS story_likes (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_story_likes_user_story ON story_likes (user_id, story_slug);
 
--- Feature #4: comments on a story's detail page
+-- Feature #4: comments on a story's detail page.
+-- "rating" (feature #new: star rating alongside a comment) is optional —
+-- NULL means the commenter left a comment without rating the story.
+-- A story's displayed average ★ is computed live from these ratings
+-- (see storyComments.getStoryRatingSummary) instead of a static number.
 CREATE TABLE IF NOT EXISTS story_comments (
   id         UUID PRIMARY KEY,
   user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   story_slug TEXT NOT NULL,
   content    TEXT NOT NULL,
+  rating     SMALLINT CHECK (rating IS NULL OR (rating BETWEEN 1 AND 5)),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_story_comments_story ON story_comments (story_slug, created_at);
