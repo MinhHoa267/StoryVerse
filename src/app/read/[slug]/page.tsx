@@ -121,21 +121,33 @@ function ReadPage() {
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
   if (!story) return notFound();
 
-  // Ưu tiên nội dung chương thật (chapters) nếu truyện có; không có thì dùng văn bản mẫu chung
+  // Ưu tiên nội dung chương thật (chapters) nếu truyện có.
   const realChapter = story.chapters?.[chapterCount - 1];
   const chapterTitle = realChapter?.title ?? story.title;
-  const content =
-    realChapter?.content ??
-    story.firstChapterContent ??
-    `Đây là nội dung mẫu cho ${story.title} — chương ${chapterCount}. Khi dự án có module Truyện thật, đoạn này sẽ được thay bằng nội dung chương lấy từ cơ sở dữ liệu.`;
-  // Chương thật đã có sẵn xuống dòng (\n\n) giữa các đoạn; văn bản mẫu thì tự tách theo dấu chấm câu
-  const paragraphs = realChapter
-    ? content.split("\n\n")
-    : content.split(". ").reduce<string[]>((acc, sentence, i, arr) => {
-        const idx = Math.floor(i / 2);
-        acc[idx] = (acc[idx] ? acc[idx] + ". " : "") + sentence + (i < arr.length - 1 ? "." : "");
-        return acc;
-      }, []);
+
+  let paragraphs: string[];
+  if (realChapter) {
+    // Chương thật đã có sẵn xuống dòng (\n\n) giữa các đoạn
+    paragraphs = realChapter.content.split("\n\n");
+  } else {
+    // Bug fix: trước đây `story.firstChapterContent` (chỉ viết cho CHƯƠNG 1) bị
+    // dùng làm nội dung chung cho MỌI chương của truyện không có mảng `chapters`
+    // — nghĩa là chương 2, 3, 4... hiện lại y hệt chương 1. Giờ chỉ dùng nó cho
+    // đúng chương 1; các chương khác (và mọi truyện không có nội dung thật nào)
+    // dùng đoạn giới thiệu kèm số chương để không bị lặp.
+    const introLine =
+      chapterCount === 1 && story.firstChapterContent
+        ? story.firstChapterContent
+        : `Đây là nội dung minh họa (demo) cho chương ${chapterCount} / ${story.chapterCount} của truyện "${story.title}". Khi dự án có module Truyện thật, đoạn văn bản mẫu này sẽ được thay bằng nội dung chương thật lấy từ cơ sở dữ liệu.`;
+    // Bug fix: văn bản mẫu cũ chỉ có 1-2 câu nên trang đọc trông rất trống trải
+    // (đặc biệt với các truyện 60-130+ chương không có nội dung thật). Thêm 2
+    // đoạn hướng dẫn thử tính năng để trang có đủ nội dung, không còn trống.
+    paragraphs = [
+      introLine,
+      `Trong lúc chờ nội dung chương thật, bạn có thể dùng chương demo này để thử các tính năng đã hoàn thiện của StoryVerse: đổi cỡ chữ và chế độ Sáng / Tối ở khung bên phải, bấm "Nghe AI" để chuyển sang nghe giọng đọc AI, hoặc dùng nút "Chương trước" / "Chương sau" bên dưới để kiểm tra tiến độ đọc có được tự động lưu lại hay không.`,
+      `Quay lại trang chi tiết truyện để xem mô tả đầy đủ, yêu thích truyện, hoặc để lại bình luận kèm đánh giá sao cho "${story.title}".`,
+    ];
+  }
 
   return (
     <div className={`reader--${theme}`} style={{ minHeight: "100vh" }}>

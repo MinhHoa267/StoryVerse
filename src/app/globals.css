@@ -314,14 +314,15 @@ input, select, textarea { font-family: inherit; }
    switching themes back to light. Both themes now set their own background
    and text color explicitly, so switching is always a clean reset. */
 .reader--light { background: var(--bg); color: var(--text); }
-.reader--light .reader-article { background: #fff; }
-/* User-reported bug: the side panel ("Tùy chỉnh hiển thị") used the shared
-   .reader-side rule, which is solid white with a border — but the light
-   theme's page background is a slightly darker gray (var(--bg)), so the
-   panel showed up as a visible boxed frame instead of blending into the
-   page. Make it transparent and borderless in light mode only; dark mode
-   keeps its own background+border (set below) since there it's needed to
-   separate the panel from the darker page background. */
+/* User-reported bug (round 2): the content column (.reader-article) still had
+   its own solid white background while .reader-side was already fixed to be
+   transparent — so the white article box now showed the exact same "khung"
+   problem: a hard rectangular edge wherever the (often short) chapter text
+   ends, visible against the page's slightly darker gray (var(--bg)). Dropped
+   the white background entirely so the article blends into the page exactly
+   like the side panel does — no boxed edge regardless of content length.
+   Dark theme never had this special-case background for either element, so
+   it already behaved this way (see .reader--dark below) and needs no change. */
 .reader--light .reader-side { background: transparent; border: none; box-shadow: none; }
 .reader--dark { background: #15161c; color: #d7d7df; }
 .reader--dark .reader-top { background: #1d1e26; border-color: #2b2c36; }
