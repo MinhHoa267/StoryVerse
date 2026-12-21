@@ -49,7 +49,7 @@ export function AdminShell({
         <div className="admin-sidebar__brand">
           <img src="/logo.svg" alt="" />
           <div>
-            TruyệnAI
+            StoryVerse
             <small>Quản trị hệ thống</small>
           </div>
         </div>

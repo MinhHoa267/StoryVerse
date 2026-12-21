@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { TOKEN_STORAGE_KEY } from "@/lib/clientAuth";
+import AuthShowcase from "../_components/AuthShowcase";
 
 // Mirrors the server's registerSchema (src/lib/validation.ts) so the user
 // gets the same feedback instantly, without waiting for a round trip.
@@ -104,9 +105,10 @@ export default function RegisterPage() {
   return (
     <div className="auth-split">
       <div className="auth-split__panel">
+        <AuthShowcase />
         <div className="auth-split__brand">
           <img src="/logo.svg" alt="" />
-          TruyệnAI
+          StoryVerse
         </div>
         <h1 className="auth-split__title">
           Đọc truyện hay,

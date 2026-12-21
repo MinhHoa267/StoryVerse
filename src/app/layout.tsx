@@ -5,7 +5,7 @@ import "./globals.css"; // Nạp CSS toàn cục (biến màu, reset, v.v.)
 
 // Thông tin hiển thị trên tab trình duyệt
 export const metadata: Metadata = {
-  title: "Truyện AI — Đọc truyện cùng giọng đọc AI",
+  title: "StoryVerse — Đọc truyện cùng giọng đọc AI",
   description: "Nền tảng đọc truyện có giọng đọc AI, đăng ký/đăng nhập và phân quyền USER/ADMIN",
 };
 

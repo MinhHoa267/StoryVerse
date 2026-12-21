@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { TOKEN_STORAGE_KEY, useUser } from "@/lib/clientAuth";
+import AuthShowcase from "./_components/AuthShowcase";
 import { SiteNavbar } from "./_components/SiteNavbar";
 import { StoryCover } from "./_components/StoryCover";
 import { STORY_LIST } from "@/lib/mockStories";
@@ -73,9 +74,10 @@ function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
   return (
     <div className="auth-split">
       <div className="auth-split__panel">
+        <AuthShowcase />
         <div className="auth-split__brand">
           <img src="/logo.svg" alt="" />
-          TruyệnAI
+          StoryVerse
         </div>
         <h1 className="auth-split__title">
           Đọc truyện hay,

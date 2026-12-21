@@ -130,8 +130,8 @@ export function SiteNavbar({
   return (
     <header className="navbar">
       <Link href="/" className="navbar__brand">
-        <img src="/logo.svg" alt="Truyện AI" className="navbar__logo" />
-        <span>TruyệnAI</span>
+        <img src="/logo.svg" alt="StoryVerse" className="navbar__logo" />
+        <span>StoryVerse</span>
       </Link>
 
       <nav className="navbar__links">

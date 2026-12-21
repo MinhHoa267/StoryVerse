@@ -26,7 +26,7 @@ export async function sendPasswordResetEmail(to: string, link: string) {
   // Soạn nội dung email
   const msg = {
     to,
-    subject: "Đặt lại mật khẩu - Truyện AI",
+    subject: "Đặt lại mật khẩu - StoryVerse",
     body: `Nhấn vào liên kết để đặt lại mật khẩu (hết hạn sau 30 phút): ${link}`,
   };
   // "Gửi": đưa vào hộp thư đi

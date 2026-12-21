@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
       <div className="auth-split__panel">
         <div className="auth-split__brand">
           <img src="/logo.svg" alt="" />
-          TruyệnAI Admin
+          StoryVerse Admin
         </div>
         <h1 className="auth-split__title">
           Trung tâm
