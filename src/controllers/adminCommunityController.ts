@@ -24,7 +24,7 @@ export async function listPendingPostsController() {
 // PATCH /api/admin/community/posts/:id (approve or reject)
 export async function moderatePostController(req: Request, { params }: RouteArgs<{ id: string }>) {
   const post = await posts.findPostById(params.id);
-  if (!post) throw notFoundError("Post does not exist");
+  if (!post) throw notFoundError("Bài viết không tồn tại");
 
   const input = validateData(moderatePostSchema, await readJson(req));
   await posts.setPostStatus(params.id, input.status);
@@ -44,7 +44,7 @@ export async function moderatePostController(req: Request, { params }: RouteArgs
 // DELETE /api/admin/community/posts/:id
 export async function deletePostController(_req: Request, { params }: RouteArgs<{ id: string }>) {
   const post = await posts.findPostById(params.id);
-  if (!post) throw notFoundError("Post does not exist");
+  if (!post) throw notFoundError("Bài viết không tồn tại");
   await posts.deletePost(params.id);
   return sendJson({ ok: true });
 }

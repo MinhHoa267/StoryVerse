@@ -84,7 +84,7 @@ export const saveProgressSchema = z.object({
 
 // A story-detail comment (feature #4) or a community-post comment (feature #12)
 export const commentSchema = z.object({
-  content: z.string().trim().min(1, "Comment cannot be empty").max(2000, "Comment is too long"),
+  content: z.string().trim().min(1, "Bình luận không được để trống").max(2000, "Bình luận quá dài"),
   // Sao đánh giá đi kèm bình luận (1-5), không bắt buộc — bỏ trống nghĩa là
   // chỉ bình luận, không chấm điểm cho truyện.
   rating: z.number().int().min(1).max(5).optional(),
@@ -92,7 +92,7 @@ export const commentSchema = z.object({
 
 // Creating a community post (feature #12)
 export const createPostSchema = z.object({
-  content: z.string().trim().min(1, "Post cannot be empty").max(5000, "Post is too long"),
+  content: z.string().trim().min(1, "Bài viết không được để trống").max(5000, "Bài viết quá dài"),
   imageUrl: z.string().trim().max(500).optional(),
 });
 

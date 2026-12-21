@@ -30,7 +30,7 @@ export async function clearAllHistoryController(_req: Request, { auth }: RouteAr
 function readKindParam(req: Request) {
   const kind = new URL(req.url).searchParams.get("kind");
   if (kind !== "read" && kind !== "listen") {
-    throw badRequestError("INVALID_KIND", "Query param ?kind=read|listen is required");
+    throw badRequestError("INVALID_KIND", "Thiếu tham số ?kind=read hoặc ?kind=listen");
   }
   return kind;
 }

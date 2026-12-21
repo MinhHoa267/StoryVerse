@@ -24,27 +24,27 @@ function validate(fields: {
 }) {
   const errors: Record<string, string> = {};
 
-  if (!fields.email.trim()) errors.email = "Email is required.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim())) errors.email = "Invalid email address.";
+  if (!fields.email.trim()) errors.email = "Vui lòng nhập email.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim())) errors.email = "Email không hợp lệ.";
 
-  if (!fields.username.trim()) errors.username = "Username is required.";
-  else if (fields.username.trim().length < 3) errors.username = "Username must be at least 3 characters.";
-  else if (fields.username.trim().length > 30) errors.username = "Username must be at most 30 characters.";
+  if (!fields.username.trim()) errors.username = "Vui lòng nhập tên đăng nhập.";
+  else if (fields.username.trim().length < 3) errors.username = "Tên đăng nhập tối thiểu 3 ký tự.";
+  else if (fields.username.trim().length > 30) errors.username = "Tên đăng nhập tối đa 30 ký tự.";
   else if (!/^[A-Za-z0-9_.]+$/.test(fields.username.trim()))
-    errors.username = "Username may only contain letters, numbers, \"_\" and \".\".";
+    errors.username = "Tên đăng nhập chỉ gồm chữ, số, dấu \"_\" và \".\".";
 
-  if (!fields.displayName.trim()) errors.displayName = "Display name is required.";
-  else if (fields.displayName.trim().length > 50) errors.displayName = "Display name must be at most 50 characters.";
+  if (!fields.displayName.trim()) errors.displayName = "Vui lòng nhập tên hiển thị.";
+  else if (fields.displayName.trim().length > 50) errors.displayName = "Tên hiển thị tối đa 50 ký tự.";
 
-  if (!fields.password) errors.password = "Password is required.";
-  else if (fields.password.length < 8) errors.password = "Password must be at least 8 characters.";
+  if (!fields.password) errors.password = "Vui lòng nhập mật khẩu.";
+  else if (fields.password.length < 8) errors.password = "Mật khẩu tối thiểu 8 ký tự.";
   else if (!(/[A-Za-z]/.test(fields.password) && /\d/.test(fields.password)))
-    errors.password = "Password must contain both letters and numbers.";
+    errors.password = "Mật khẩu phải có cả chữ và số.";
 
-  if (!fields.confirmPassword) errors.confirmPassword = "Please re-enter your password.";
-  else if (fields.confirmPassword !== fields.password) errors.confirmPassword = "Passwords do not match.";
+  if (!fields.confirmPassword) errors.confirmPassword = "Vui lòng nhập lại mật khẩu.";
+  else if (fields.confirmPassword !== fields.password) errors.confirmPassword = "Mật khẩu nhập lại không khớp.";
 
-  if (!fields.agreed) errors.agreed = "You must agree to the Community Guidelines to continue.";
+  if (!fields.agreed) errors.agreed = "Bạn cần đồng ý Quy tắc cộng đồng để tiếp tục.";
 
   return errors;
 }
@@ -88,14 +88,14 @@ export default function RegisterPage() {
           for (const d of details) serverErrors[d.field] = d.message;
           setFieldErrors((prev) => ({ ...prev, ...serverErrors }));
         }
-        setFormError(data?.error?.message ?? "Registration failed, please try again.");
+        setFormError(data?.error?.message ?? "Đăng ký thất bại, vui lòng thử lại.");
         return;
       }
       // Registration automatically logs the user in (the response includes an accessToken)
       localStorage.setItem(TOKEN_STORAGE_KEY, data.accessToken);
       router.replace("/");
     } catch {
-      setFormError("Couldn't connect to the server. Check your connection and try again.");
+      setFormError("Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối và thử lại.");
     } finally {
       setSubmitting(false);
     }

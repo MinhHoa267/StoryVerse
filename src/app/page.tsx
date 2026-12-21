@@ -44,8 +44,8 @@ function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
     setFormError(null);
 
     const errors: Record<string, string> = {};
-    if (!identifier.trim()) errors.identifier = "Please enter your email or username.";
-    if (!password) errors.password = "Please enter your password.";
+    if (!identifier.trim()) errors.identifier = "Vui lòng nhập email hoặc tên đăng nhập.";
+    if (!password) errors.password = "Vui lòng nhập mật khẩu.";
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -58,13 +58,13 @@ function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setFormError(data?.error?.message ?? "Login failed, please try again.");
+        setFormError(data?.error?.message ?? "Đăng nhập thất bại, vui lòng thử lại.");
         return;
       }
       localStorage.setItem(TOKEN_STORAGE_KEY, data.accessToken);
       onLoginSuccess(data.user);
     } catch {
-      setFormError("Couldn't connect to the server. Check your connection and try again.");
+      setFormError("Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối và thử lại.");
     } finally {
       setSubmitting(false);
     }

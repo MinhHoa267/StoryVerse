@@ -48,7 +48,7 @@ export async function createPostController(req: Request, { auth }: RouteArgs) {
 // POST /api/community/posts/:id/like (toggle)
 export async function togglePostLikeController(_req: Request, { auth, params }: RouteArgs<{ id: string }>) {
   const post = await posts.findPostById(params.id);
-  if (!post) throw notFoundError("Post does not exist");
+  if (!post) throw notFoundError("Bài viết không tồn tại");
   const likedByMe = await postLikes.togglePostLike(params.id, auth.user.id);
   return sendJson({ likedByMe });
 }
@@ -64,7 +64,7 @@ export async function listPostCommentsController(_req: Request, { params }: Rout
 // POST /api/community/posts/:id/comments
 export async function addPostCommentController(req: Request, { auth, params }: RouteArgs<{ id: string }>) {
   const post = await posts.findPostById(params.id);
-  if (!post) throw notFoundError("Post does not exist");
+  if (!post) throw notFoundError("Bài viết không tồn tại");
   const input = validateData(commentSchema, await readJson(req));
   const row = await postComments.addPostComment(params.id, auth.user.id, input.content);
   return sendJson({ id: row.id, content: row.content, createdAt: row.created_at }, 201);
@@ -82,11 +82,11 @@ const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 export async function uploadPostImageController(req: Request) {
   const form = await req.formData();
   const file = form.get("file");
-  if (!(file instanceof File)) throw badRequestError("MISSING_FILE", "No file was uploaded");
+  if (!(file instanceof File)) throw badRequestError("MISSING_FILE", "Chưa chọn file để tải lên");
 
   const ext = ALLOWED_IMAGE_TYPES[file.type];
-  if (!ext) throw badRequestError("UNSUPPORTED_TYPE", "Only PNG, JPEG, WEBP or GIF images are allowed");
-  if (file.size > MAX_IMAGE_SIZE_BYTES) throw badRequestError("FILE_TOO_LARGE", "Image must be 5MB or smaller");
+  if (!ext) throw badRequestError("UNSUPPORTED_TYPE", "Chỉ chấp nhận ảnh PNG, JPEG, WEBP hoặc GIF");
+  if (file.size > MAX_IMAGE_SIZE_BYTES) throw badRequestError("FILE_TOO_LARGE", "Ảnh phải nhỏ hơn hoặc bằng 5MB");
 
   const fileName = `${randomUUID()}.${ext}`;
   const dir = path.join(process.cwd(), "public", "uploads", "posts");

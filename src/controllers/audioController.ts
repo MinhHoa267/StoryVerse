@@ -11,7 +11,7 @@ const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://l
 // POST /api/stories/:slug/audio/pregenerate
 export async function pregenerateAudioController(req: Request, { params }: RouteArgs<{ slug: string }>) {
   const story = findBySlug(decodeURIComponent(params.slug));
-  if (!story) throw notFoundError("Story does not exist");
+  if (!story) throw notFoundError("Truyện không tồn tại");
 
   const input = validateData(pregenerateAudioSchema, await readJson(req));
   const totalChapters = story.chapterCount;

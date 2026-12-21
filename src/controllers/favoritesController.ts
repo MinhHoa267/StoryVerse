@@ -19,7 +19,7 @@ export async function listFavoritesController(_req: Request, { auth }: RouteArgs
 // POST /api/library/favorites
 export async function addFavoriteController(req: Request, { auth }: RouteArgs) {
   const body = (await readJson(req)) as { storySlug?: string };
-  if (!body.storySlug) throw badRequestError("MISSING_SLUG", "storySlug is required");
+  if (!body.storySlug) throw badRequestError("MISSING_SLUG", "Thiếu storySlug");
   const { likeCount } = await storySocialService.addFavoriteAndLike(auth.user.id, body.storySlug);
   return sendJson({ ok: true, likeCount }, 201);
 }
