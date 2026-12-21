@@ -18,26 +18,30 @@ W, H = 480, 720
 FONT_TITLE = "DejaVu Serif"
 FONT_META = "DejaVu Sans"
 
+# Đây là các tác phẩm CÓ THẬT (tên/tác giả thật) mà dự án dùng làm dữ liệu
+# mẫu — xem ghi chú trong src/lib/mockStories.ts. Ảnh bên dưới chỉ là ảnh bìa
+# TẠM, tự vẽ bằng vector (không sao chép poster/bìa thật), dùng trong lúc
+# chờ ảnh bìa thật được thay vào public/covers/<slug>.png.
 STORIES = [
-    {"slug": "thien-ha-de-nhat-kiem", "title": "Thiên Hạ\nĐệ Nhất Kiếm", "author": "Nguyễn Minh",
+    {"slug": "thien-ha-de-nhat-kiem", "title": "Tiếu Ngạo\nGiang Hồ", "author": "Kim Dung",
      "base": (0.65, 0.68, 0.98), "deep": (0.18, 0.16, 0.42), "motif": "sword"},
-    {"slug": "hoang-hon-noi-pho-co", "title": "Hoàng Hôn\nNơi Phố Cổ", "author": "Lê Hoa",
+    {"slug": "hoang-hon-noi-pho-co", "title": "Mắt Biếc", "author": "Nguyễn Nhật Ánh",
      "base": (0.99, 0.65, 0.65), "deep": (0.45, 0.12, 0.18), "motif": "heart"},
-    {"slug": "mat-ma-tinh-van", "title": "Mật Mã\nTinh Vân", "author": "Trần Quốc",
+    {"slug": "mat-ma-tinh-van", "title": "Tam Thể", "author": "Lưu Từ Hân",
      "base": (0.53, 0.94, 0.68), "deep": (0.05, 0.22, 0.28), "motif": "planet"},
-    {"slug": "co-nang-den-tu-tuong-lai", "title": "Cô Nàng Đến\nTừ Tương Lai", "author": "Phạm Lan",
+    {"slug": "co-nang-den-tu-tuong-lai", "title": "Bộ Bộ\nKinh Tâm", "author": "Đồng Hoa",
      "base": (0.99, 0.88, 0.28), "deep": (0.35, 0.22, 0.02), "motif": "portal"},
-    {"slug": "rong-thuc-giac", "title": "Rồng\nThức Giấc", "author": "Hoàng Nam",
+    {"slug": "rong-thuc-giac", "title": "Sherlock\nHolmes", "author": "Arthur Conan Doyle",
      "base": (0.58, 0.77, 0.99), "deep": (0.06, 0.14, 0.38), "motif": "dragon"},
-    {"slug": "bi-mat-can-gac-mai", "title": "Bí Mật\nCăn Gác Mái", "author": "Vũ Thảo",
+    {"slug": "bi-mat-can-gac-mai", "title": "Cho Tôi Xin\nMột Vé Đi Tuổi Thơ", "author": "Nguyễn Nhật Ánh",
      "base": (0.98, 0.66, 0.83), "deep": (0.32, 0.08, 0.26), "motif": "diary"},
-    {"slug": "nhat-ky-hoc-duong", "title": "Nhật Ký\nHọc Đường", "author": "Đặng Khoa",
+    {"slug": "nhat-ky-hoc-duong", "title": "It (Nó)", "author": "Stephen King",
      "base": (0.37, 0.92, 0.83), "deep": (0.26, 0.04, 0.08), "motif": "eye"},
-    {"slug": "vuong-quoc-suong-mu", "title": "Vương Quốc\nSương Mù", "author": "Bùi Mai",
+    {"slug": "vuong-quoc-suong-mu", "title": "Thiên Long\nBát Bộ", "author": "Kim Dung",
      "base": (0.99, 0.73, 0.45), "deep": (0.20, 0.10, 0.02), "motif": "castle"},
-    {"slug": "tinh-yeu-o-tang-13", "title": "Tình Yêu\nỞ Tầng 13", "author": "Nguyễn Minh",
+    {"slug": "tinh-yeu-o-tang-13", "title": "Tam Sinh Tam Thế\nThập Lý Đào Hoa", "author": "Đường Thất Công Tử",
      "base": (0.85, 0.71, 1.00), "deep": (0.22, 0.06, 0.38), "motif": "building"},
-    {"slug": "ho-so-tham-tu-meo", "title": "Hồ Sơ\nThám Tử Mèo", "author": "Hoàng Nam",
+    {"slug": "ho-so-tham-tu-meo", "title": "Thám Tử\nLừng Danh Conan", "author": "Aoyama Gosho",
      "base": (0.60, 0.96, 0.89), "deep": (0.04, 0.22, 0.20), "motif": "cat"},
 ]
 
