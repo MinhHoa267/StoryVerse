@@ -255,6 +255,14 @@ input, select, textarea { font-family: inherit; }
    and text color explicitly, so switching is always a clean reset. */
 .reader--light { background: var(--bg); color: var(--text); }
 .reader--light .reader-article { background: #fff; }
+/* User-reported bug: the side panel ("Tùy chỉnh hiển thị") used the shared
+   .reader-side rule, which is solid white with a border — but the light
+   theme's page background is a slightly darker gray (var(--bg)), so the
+   panel showed up as a visible boxed frame instead of blending into the
+   page. Make it transparent and borderless in light mode only; dark mode
+   keeps its own background+border (set below) since there it's needed to
+   separate the panel from the darker page background. */
+.reader--light .reader-side { background: transparent; border: none; box-shadow: none; }
 .reader--dark { background: #15161c; color: #d7d7df; }
 .reader--dark .reader-top { background: #1d1e26; border-color: #2b2c36; }
 .reader--dark .reader-side { background: #1d1e26; border-color: #2b2c36; }
