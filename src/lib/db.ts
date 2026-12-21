@@ -140,10 +140,16 @@ CREATE TABLE IF NOT EXISTS story_comments (
   user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   story_slug TEXT NOT NULL,
   content    TEXT NOT NULL,
-  rating     SMALLINT CHECK (rating IS NULL OR (rating BETWEEN 1 AND 5)),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_story_comments_story ON story_comments (story_slug, created_at);
+-- "rating" was added after story_comments already existed on running databases.
+-- "CREATE TABLE IF NOT EXISTS" above is a no-op on those — it never adds new
+-- columns to an existing table — so the column is added here explicitly with
+-- its own "IF NOT EXISTS", which Postgres does support on ADD COLUMN. Without
+-- this, inserting a comment on an older database fails with "column rating
+-- does not exist" (500), which the comment form showed as an endless spinner.
+ALTER TABLE story_comments ADD COLUMN IF NOT EXISTS rating SMALLINT CHECK (rating IS NULL OR (rating BETWEEN 1 AND 5));
 
 -- Feature #12: community feed posts, now backed by a real shared table instead
 -- of per-browser mock state, so every user and the admin see the same feed.

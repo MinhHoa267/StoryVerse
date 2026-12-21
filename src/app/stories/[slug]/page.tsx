@@ -42,6 +42,7 @@ export default function StoryDetailPage() {
   const [newComment, setNewComment] = useState("");
   const [newRating, setNewRating] = useState(0); // 0 = chưa chọn sao, 1-5 = đã chọn
   const [commentBusy, setCommentBusy] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
   const [loadingSocial, setLoadingSocial] = useState(true);
 
   // Feature #10: nút "Yêu thích" — bấm là vừa lưu vào thư viện vừa tính 1
@@ -133,29 +134,37 @@ export default function StoryDetailPage() {
     e.preventDefault();
     if (!newComment.trim()) return;
     setCommentBusy(true);
+    setCommentError(null);
     try {
       const res = await fetch(`/api/stories/${story.slug}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ content: newComment.trim(), rating: newRating > 0 ? newRating : undefined }),
       });
-      if (res.ok) {
-        const created: { id: string; content: string; rating: number | null; createdAt: string; ratingSummary: RatingSummary } =
-          await res.json();
-        setComments((prev) => [
-          {
-            id: created.id,
-            content: created.content,
-            rating: created.rating,
-            displayName: user?.displayName ?? "Bạn",
-            createdAt: created.createdAt,
-          },
-          ...prev,
-        ]);
-        setRatingSummary(created.ratingSummary);
-        setNewComment("");
-        setNewRating(0);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        // Trước đây lỗi ở đây bị bỏ qua hoàn toàn — người dùng chỉ thấy nút
+        // xoay rồi không có gì xảy ra, không biết bình luận có gửi được hay
+        // không. Giờ luôn hiện thông báo lỗi rõ ràng.
+        setCommentError(data?.error?.message ?? "Gửi bình luận thất bại, vui lòng thử lại.");
+        return;
       }
+      const created: { id: string; content: string; rating: number | null; createdAt: string; ratingSummary: RatingSummary } = data;
+      setComments((prev) => [
+        {
+          id: created.id,
+          content: created.content,
+          rating: created.rating,
+          displayName: user?.displayName ?? "Bạn",
+          createdAt: created.createdAt,
+        },
+        ...prev,
+      ]);
+      setRatingSummary(created.ratingSummary);
+      setNewComment("");
+      setNewRating(0);
+    } catch {
+      setCommentError("Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối và thử lại.");
     } finally {
       setCommentBusy(false);
     }
@@ -231,6 +240,7 @@ export default function StoryDetailPage() {
 
         <h2 className="section-title">Bình luận ({comments.length})</h2>
         <form className="post-card" onSubmit={submitComment} style={{ marginBottom: 14 }}>
+          {commentError && <div className="error-banner" style={{ marginBottom: 10 }}>{commentError}</div>}
           <div style={{ marginBottom: 8 }}>
             <span style={{ fontSize: 13, color: "var(--text-muted)", marginRight: 8 }}>Chấm sao (không bắt buộc):</span>
             {[1, 2, 3, 4, 5].map((n) => (
