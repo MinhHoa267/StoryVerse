@@ -259,6 +259,23 @@ export const STORY_LIST: Story[] = [
     views: "4,0k",
     chapterCount: 104,
   },
+  {
+    // Truyện thứ 11 — truyện thật thứ 4 lấy từ gioitruyen.com, do người dùng
+    // tự tìm và cung cấp tên/ảnh bìa thật (xem hội thoại dự án).
+    slug: "ca-nha-nghe-len-tieng-long",
+    title: "Cả Nhà Lén Nghe Tiếng Lòng, Cái Nhà Này Chưa Chết Tất Cả Đều Nhờ Tôi",
+    author: "Vân Cửu Cửu",
+    genres: ["Ngôn tình", "Huyền huyễn", "Đô thị"],
+    status: "Đang ra",
+    shortDescription: "Một món đồ sứ thanh hoa nghìn năm thành tinh, bị bế nhầm vào một nhà giàu, có khả năng nghe được tiếng lòng của những người xung quanh.",
+    description:
+      "Nguyên Khinh Khinh vốn là một món đồ sứ thanh hoa nghìn năm tu luyện thành tinh, sau khi tỉnh dậy lại phát hiện mình trở thành \"con gái thất lạc\" bị bế nhầm của một gia đình giàu có. Với khả năng đặc biệt là nghe được tiếng lòng người khác, cô dần vạch trần những toan tính giả tạo xung quanh mình — kể cả của vị \"anh rể tương lai\" hóa ra là một con cương thi ngàn năm. (Nguồn: gioitruyen.com, tác giả Vân Cửu Cửu. Nội dung chương demo bên dưới vẫn là văn bản tự viết minh họa, không sao chép nguyên tác.)",
+    coverColor: "#93c5fd",
+    rating: 4.6,
+    ratingCount: 175,
+    views: "1,8k",
+    chapterCount: 4,
+  },
 ];
 
 export function findBySlug(slug: string): Story | undefined {
