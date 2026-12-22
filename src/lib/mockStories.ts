@@ -39,32 +39,32 @@ export const STORY_LIST: Story[] = [
     views: "12,4k",
     chapterCount: 5,
     firstChapterContent:
-      "Gió đêm thổi qua những mái ngói rêu phong, mang theo hơi lạnh của mùa đông sắp tới. Lý Phong đứng lặng bên cửa sổ, ánh mắt xa xăm nhìn về phía thành cổ nơi ánh đèn lập lòe như những vì sao rơi xuống trần gian. Ngày mai, mọi thứ sẽ thay đổi mãi mãi.",
+      "Mạnh Thanh Ngô mở mắt, việc đầu tiên nàng nhận ra là trần nhà phía trên không phải mái đá động phủ quen thuộc, mà là một tấm la-phông sơn trắng với một vật hình tròn phát sáng dịu — thứ mà sau này nàng mới biết gọi là \"đèn LED\".",
     chapters: [
       {
-        title: "Khởi đầu của kiếm khách",
+        title: "Tỉnh dậy trong thân thể lạ",
         content:
-          "Gió đêm thổi qua những mái ngói rêu phong, mang theo hơi lạnh của mùa đông sắp tới. Lý Phong đứng lặng bên cửa sổ, ánh mắt xa xăm nhìn về phía thành cổ nơi ánh đèn lập lòe như những vì sao rơi xuống trần gian. Ngày mai, mọi thứ sẽ thay đổi mãi mãi.\n\nHắn còn nhớ rõ lời sư phụ dặn trước lúc lâm chung: \"Con đường giang hồ không dành cho kẻ yếu lòng. Thanh kiếm gỉ sét kia, một ngày nào đó sẽ tự chọn chủ nhân xứng đáng.\" Khi ấy Lý Phong còn chưa hiểu hết ý nghĩa, chỉ biết gật đầu, nước mắt lăn dài trên gò má gầy guộc.\n\nMười năm sau, hắn rời khỏi ngôi miếu hoang nơi mình lớn lên, mang theo thanh kiếm cũ kỹ và một bọc hành lý nhỏ. Con đường xuống núi quanh co, sương mù giăng kín lối đi, nhưng trong lòng hắn không hề có chút do dự. Giang hồ đang chờ đợi, và những bí mật về thân thế của hắn cũng vậy.",
+          "Mạnh Thanh Ngô mở mắt, việc đầu tiên nàng nhận ra là trần nhà phía trên không phải mái đá động phủ quen thuộc, mà là một tấm la-phông sơn trắng với một vật hình tròn phát sáng dịu — thứ mà sau này nàng mới biết gọi là \"đèn LED\".\n\nCơ thể này trẻ hơn, linh lực bên trong lại mỏng manh đến mức đáng thương, như một ngọn nến sắp tắt so với biển linh khí cuồn cuộn nàng từng sở hữu. Ký ức rời rạc của thân chủ ùa về: đây là Lâm Tiểu Uyển, sinh viên năm hai của Đại Học Tu Tiên Thủy Nguyệt, vừa ngất xỉu giữa giờ học Dẫn Khí vì \"luyện tập quá sức\".\n\nThanh Ngô ngồi dậy, nhìn quanh căn phòng ký túc xá chật hẹp nhưng đầy những vật dụng kỳ lạ, lòng dấy lên một câu hỏi duy nhất: thời đại này, tu tiên đã trở thành... một môn học phổ thông sao?",
       },
       {
-        title: "Ngôi làng bên sườn núi",
+        title: "Bài kiểm tra linh lực đầu tiên",
         content:
-          "Sau ba ngày đi bộ, Lý Phong đến được một ngôi làng nhỏ nằm nép mình bên sườn núi. Khói bếp bay lên từ những mái nhà tranh, tiếng trẻ con nô đùa vang vọng khắp con đường đất. Đây là lần đầu tiên hắn thấy cảnh sinh hoạt của người đời sau bao năm sống ẩn dật.\n\nTại quán trọ duy nhất trong làng, hắn nghe được những lời bàn tán về một cuộc tranh đoạt bí kíp võ công đang khuấy động cả vùng Giang Nam. Các đại môn phái đều cử cao thủ xuống núi, không khí căng thẳng bao trùm khắp các nẻo đường.\n\nÔng chủ quán trọ, một lão nhân tóc bạc, nhìn thanh kiếm gỉ sét bên hông Lý Phong rồi khẽ nhíu mày. \"Thanh kiếm này... ta từng thấy nó trong một bức tranh cổ.\" Lý Phong giật mình, nhưng trước khi kịp hỏi thêm, lão nhân đã lặng lẽ quay vào trong bếp, để lại một câu hỏi lớn lơ lửng trong không khí.",
+          "Buổi chiều, Thanh Ngô bị gọi lên lớp Dẫn Khí để \"kiểm tra lại sau khi ngất\". Giảng viên, một người đàn ông trẻ đeo kính, đưa cho nàng một viên ngọc đo linh lực nhỏ bằng ngón tay cái, bảo nàng vận khí để nó đổi màu.\n\nChỉ cần một ý niệm thoáng qua, viên ngọc đã sáng rực lên như muốn nổ tung. Thanh Ngô giật mình thu tay lại, viên ngọc tối sầm trở về màu nguyên bản. Nàng vội diễn một màn loạng choạng, khiến ngọc chỉ le lói một chút ánh sáng yếu ớt.\n\n\"Lâm Tiểu Uyển, em lại dẫn khí kiểu nghiệp dư thế này thì thi lại chắc chắn trượt,\" giảng viên lắc đầu ghi chép. Thanh Ngô cúi đầu, giấu đi nụ cười khổ sở — hóa ra, muốn sống yên ổn ở nơi này, việc khó nhất không phải là tu luyện, mà là học cách... yếu đuối cho đúng mực.",
       },
       {
-        title: "Thanh kiếm gỉ sét",
+        title: "Người bạn cùng phòng đáng ngờ",
         content:
-          "Đêm đó, Lý Phong nằm trằn trọc không ngủ được. Hắn rút thanh kiếm ra khỏi vỏ, ánh trăng chiếu lên lưỡi kiếm loang lổ vết gỉ, nhưng đâu đó vẫn ánh lên một tia sáng kỳ lạ mà hắn chưa từng để ý trước đây.\n\nKhi ngón tay chạm vào chuôi kiếm, một luồng hơi ấm bất ngờ lan tỏa khắp cơ thể, và trong đầu hắn hiện lên hình ảnh mơ hồ: một trận chiến long trời lở đất, một người đàn ông mặc áo trắng đứng giữa biển lửa, tay cầm chính thanh kiếm này.\n\nLý Phong choàng tỉnh, mồ hôi lạnh toát khắp lưng. \"Đây không phải một thanh kiếm bình thường,\" hắn thì thầm. Càng lúc hắn càng cảm thấy thân thế của mình, và cả thanh kiếm gỉ sét này, đều ẩn chứa một bí mật lớn lao mà hắn chưa đủ sức để đối mặt.",
+          "Về đến phòng, Thanh Ngô chạm mặt người bạn cùng phòng — một cô gái tên Đỗ Diệc Phi, ánh mắt sắc sảo khác thường so với một sinh viên bình thường. Diệc Phi nhìn nàng từ đầu đến chân rồi hỏi thẳng: \"Hôm nay cậu đi đứng khác lạ lắm, Tiểu Uyển. Có chuyện gì à?\"\n\nThanh Ngô khẽ sững người. Nàng biết cơ thể mới mang theo thói quen cũ — dáng đi thẳng lưng, ánh mắt điềm tĩnh của kẻ từng đứng đầu thiên hạ — rất khó che giấu hoàn toàn. Nàng vội nở một nụ cười gượng gạo, đáp rằng chỉ là mệt sau giờ kiểm tra.\n\nDiệc Phi không nói gì thêm, nhưng ánh mắt dò xét ấy vẫn còn vương lại rất lâu sau khi quay lưng. Thanh Ngô thầm nhắc nhở bản thân: ở thế giới này, sơ hở nhỏ nhất cũng có thể trở thành bí mật lớn nhất.",
       },
       {
-        title: "Cuộc gặp gỡ định mệnh",
+        title: "Thủy Kính và những lời đồn",
         content:
-          "Sáng hôm sau, khi Lý Phong chuẩn bị rời làng, một bóng người áo đỏ bất ngờ xuất hiện chắn ngang đường núi. Đó là một nữ tử trẻ tuổi, ánh mắt sắc bén như dao, tay cầm trường kiếm sáng loáng — trái ngược hoàn toàn với thanh kiếm cũ kỹ của hắn.\n\n\"Ngươi chính là truyền nhân của Vô Danh kiếm phái?\" nàng hỏi, giọng nói lạnh lùng nhưng không giấu được vẻ tò mò. Lý Phong sững người — đây là lần đầu tiên có ai nhắc đến cái tên môn phái mà sư phụ hắn chưa từng kể.\n\nHai người đối mặt nhau giữa con đường núi vắng, gió thổi làm tà áo đỏ của nàng bay phấp phới. Sau một hồi im lặng, nàng thu kiếm lại, khẽ nói: \"Ta là Tần Nhược Vy, phái Thanh Vân. Nếu ngươi thật sự mang trong mình huyết mạch đó, con đường phía trước sẽ không hề bằng phẳng.\"",
+          "Tối hôm đó, Thanh Ngô lần đầu mở ứng dụng \"Thủy Kính\" trên chiếc điện thoại của thân chủ — thứ mà ký ức mách bảo nàng là nơi cả trường cùng nhau bàn tán chuyện phiếm. Dòng trạng thái đầu tiên nàng thấy khiến tim nàng hẫng một nhịp: \"Có ai để ý Lâm Tiểu Uyển dạo này khác hẳn không? Hôm nay ngất giữa lớp mà tỉnh dậy lại điềm tĩnh như không có chuyện gì.\"\n\nBình luận bên dưới chia làm hai phe: một bên đoán nàng đang yêu, một bên nghi ngờ nàng bị \"tẩu hỏa nhập ma\" trong lúc luyện công. Không ai, kể cả Thanh Ngô, ngờ được sự thật còn ly kỳ hơn gấp bội.\n\nNàng tắt điện thoại, nhìn ra cửa sổ ký túc xá, nơi ánh đèn thành phố thay cho ánh sao nàng từng quen thuộc. \"Thủy Kính\" — nàng thầm nghĩ — hóa ra cũng không khác gì những lời đồn thổi chốn giang hồ ngày xưa, chỉ là nhanh hơn, và rộng hơn rất nhiều.",
       },
       {
-        title: "Bí mật trong thư phòng",
+        title: "Bí mật ngàn năm hé lộ",
         content:
-          "Tần Nhược Vy dẫn Lý Phong đến một thư phòng bí mật nằm sâu trong hang núi, nơi cất giữ những cuốn cổ thư mà phái Thanh Vân đã bảo vệ qua nhiều thế hệ. Bụi phủ dày trên từng giá sách, ánh nến leo lét soi rọi những hàng chữ cổ xưa.\n\nNàng lật mở một cuốn sách da cũ, chỉ vào bức tranh vẽ người đàn ông áo trắng cầm kiếm — giống hệt hình ảnh hiện lên trong đầu Lý Phong đêm qua. \"Đây là Kiếm Thánh, người sáng lập ra Vô Danh kiếm phái, cũng là người duy nhất từng đánh bại cả ba đại môn phái hợp lực.\"\n\n\"Và thanh kiếm của ngươi,\" nàng tiếp lời, giọng trầm xuống, \"chính là thanh kiếm mà Kiếm Thánh đã dùng trong trận chiến cuối cùng, trước khi biến mất không dấu vết. Nhiều người đã tìm kiếm nó suốt hai mươi năm qua.\" Lý Phong nhìn xuống thanh kiếm gỉ sét trong tay, lòng ngổn ngang trăm mối — hóa ra thân thế của hắn còn lớn lao hơn những gì hắn từng tưởng tượng.",
+          "Giữa đêm, một tin nhắn lạ gửi đến hộp thư riêng của nàng trên Thủy Kính, không ghi tên người gửi: \"Ta biết ngươi không phải Lâm Tiểu Uyển. Nếu muốn giữ bí mật này, ba ngày nữa, gặp ta ở tháp chuông sau giờ học.\"\n\nThanh Ngô nhìn dòng chữ hồi lâu, trong lòng dấy lên cảm giác quen thuộc đã lâu không có — cảm giác của một cao thủ đứng trước đối thủ xứng tầm. Nàng khẽ cười, gõ lại một dòng duy nhất: \"Được. Ta sẽ đến.\"\n\nCơn gió đêm lùa qua khung cửa sổ ký túc xá, mang theo một linh khí mơ hồ mà chỉ riêng nàng cảm nhận được — như thể cả thế giới hiện đại này, dưới lớp vỏ bình yên, vẫn còn ẩn giấu một dòng chảy tu tiên chưa từng tắt.",
       },
     ],
   },
@@ -170,6 +170,25 @@ export const STORY_LIST: Story[] = [
     ratingCount: 410,
     views: "5,2k",
     chapterCount: 131,
+    firstChapterContent:
+      "Cô mở mắt giữa một đám cưới xa hoa, thân phận vừa \"tiếp quản\" là vị hôn thê bị bỏ rơi bên lề hôn lễ của người khác. Trong đầu vang lên giọng nói lạnh lùng quen thuộc của hệ thống: [Nhiệm vụ: Bảo vệ nam phụ khí vận yếu thế — Đường Tụng Dịch — vượt qua kiếp nạn hôn lễ.]",
+    chapters: [
+      {
+        title: "Thế giới nhiệm vụ đầu tiên",
+        content:
+          "Cô mở mắt giữa một đám cưới xa hoa, thân phận vừa \"tiếp quản\" là vị hôn thê bị bỏ rơi bên lề hôn lễ của người khác. Trong đầu vang lên giọng nói lạnh lùng quen thuộc của hệ thống: [Nhiệm vụ: Bảo vệ nam phụ khí vận yếu thế — Đường Tụng Dịch — vượt qua kiếp nạn hôn lễ. Thời hạn: 7 ngày.]\n\nCô nhếch mép. Đây đã là thế giới nhiệm vụ thứ bốn mươi hai cô xuyên qua, và chưa một lần hệ thống phát hiện ra điều cô giấu kỹ nhất: cô không phải một \"người chơi\" bình thường, mà là một con bug lọt vào chính hệ thống này, sống sờ sờ giữa vô số thế giới mà đáng lẽ chỉ tồn tại trong dữ liệu.\n\n\"Bắt đầu thôi,\" cô thì thầm, bước về phía người đàn ông đang đứng lẻ loi giữa đám đông chế giễu, nụ cười trên môi cô pha lẫn giữa toan tính và một chút gì đó không nên có — sự quan tâm thật lòng.",
+      },
+      {
+        title: "Minh oan giữa hôn lễ",
+        content:
+          "Đường Tụng Dịch, theo đúng khí vận \"nghịch thiên\" của một nam phụ bị thế giới ngược đãi, đang bị chính vị hôn thê thật — con gái nhà quyền quý — vu oan trộm cắp ngay giữa hôn lễ. Đám đông vây quanh, những lời mắng nhiếc như dao cứa.\n\nCô bước ra, không cần dùng đến chiêu trò hoa mỹ, chỉ lặng lẽ đặt một vật chứng nhỏ cô \"tình cờ nhặt được\" vào tay quản gia — bằng chứng duy nhất đủ sức lật ngược toàn bộ câu chuyện. Đám đông xôn xao, ánh mắt bắt đầu dao động.\n\nTụng Dịch nhìn cô, ánh mắt từ nghi hoặc chuyển dần sang điều gì đó sâu hơn. Hắn không biết, và tuyệt đối không được biết, rằng người phụ nữ vừa cứu mình khỏi vực thẳm danh dự, thực chất chính là một kẽ hở không nên tồn tại giữa guồng máy vận mệnh của thế giới này.",
+      },
+      {
+        title: "Lỗi hệ thống",
+        content:
+          "Nhiệm vụ hoàn thành sớm hơn dự kiến, nhưng cô lại nán lại thêm một ngày — điều chưa từng xảy ra ở bốn mươi mốt thế giới trước đó. Hệ thống trong đầu cô phát ra một tiếng \"tít\" khẽ, như đang... phân vân.\n\n[Cảnh báo: phát hiện độ lệch hành vi bất thường. Đang quét lại dữ liệu ký chủ.] Cô giật mình, vội vàng thu liễm lại toàn bộ cảm xúc, ép bản thân trở về trạng thái \"hoàn thành nhiệm vụ, chuẩn bị xuyên thế giới tiếp theo\" tiêu chuẩn.\n\nNhưng trước khi ánh sáng xuyên không bao trùm lấy cô, Tụng Dịch bất ngờ nắm lấy cổ tay cô, ánh mắt kiên định: \"Dù ở thế giới nào, lần sau gặp lại... ta nhất định sẽ nhận ra nàng.\" Cô sững người — có lẽ, đây mới chính là lỗi hệ thống lớn nhất mà cô từng để lộ ra.",
+      },
+    ],
   },
   {
     slug: "rong-thuc-giac",
@@ -216,6 +235,25 @@ export const STORY_LIST: Story[] = [
     ratingCount: 190,
     views: "2,1k",
     chapterCount: 62,
+    firstChapterContent:
+      "Bối Song mở mắt trong một căn phòng tối om, mùi ẩm mốc và tiếng nhạc nền rợn người vang vọng đâu đó. Một giao diện trong suốt hiện ra trước mắt: [BOSS cấp 3 — Hồn Ma Lầu 7. Điểm uy hiếp hiện tại: 12/100.]",
+    chapters: [
+      {
+        title: "Tỉnh dậy trong vai phản diện",
+        content:
+          "Bối Song mở mắt trong một căn phòng tối om, mùi ẩm mốc và tiếng nhạc nền rợn người vang vọng đâu đó. Một giao diện trong suốt hiện ra trước mắt: [BOSS cấp 3 — Hồn Ma Lầu 7. Điểm uy hiếp hiện tại: 12/100. Cảnh báo: điểm uy hiếp dưới 50 sau 72 giờ sẽ bị xóa bỏ khỏi hệ thống.]\n\nCô còn chưa kịp hoàn hồn vì cơn tận thế ở quê nhà, giờ đây lại bị ném thẳng vào một tương lai xa lạ, khoác lên mình thân phận một \"quái vật\" trong trò chơi kinh dị có tên \"Thế Giới Điên Đảo\" — nơi nỗi sợ hãi của người chơi được công nghệ chiết xuất thành năng lượng nuôi sống cả thành phố.\n\nBối Song nhìn xuống đôi tay giờ đã nhuốm màu xanh nhợt nhạt của một hồn ma, bật cười chua chát. \"Được thôi,\" cô lẩm bẩm, \"không có nghĩa là làm BOSS thì không có đường sống.\"",
+      },
+      {
+        title: "Xây dựng phó bản đầu tiên",
+        content:
+          "Để không bị xóa bỏ, Bối Song phải tự thiết kế lại \"phó bản\" của mình — ngôi nhà cũ nát mà cô đang trú ngụ — sao cho đủ sức dọa người chơi mà vẫn giữ được logic hợp lý theo quy tắc của hệ thống game.\n\nCô tận dụng dị năng triệu hồi linh thể còn sót lại từ thời tận thế, gọi ra vài \"trợ thủ\" vô hình để sắp đặt bẫy, âm thanh và ánh sáng chớp tắt đúng nhịp. Tấm bảng điểm uy hiếp trước mắt nhích dần lên 12 rồi 15, chậm nhưng chắc.\n\nGiữa lúc đang bận rộn, một dòng cảnh báo mới hiện lên: [Phát hiện một nhóm người chơi đang tiến vào Lầu 7. Thời gian còn lại: 10 phút.] Bối Song hít một hơi thật sâu — buổi \"biểu diễn\" đầu tiên trong vai phản diện của cô sắp bắt đầu.",
+      },
+      {
+        title: "Người chơi đầu tiên bước vào",
+        content:
+          "Nhóm người chơi bước vào là bốn sinh viên trẻ, tay cầm đèn pin run rẩy nhưng miệng vẫn cười đùa để trấn an nhau. Bối Song nấp sau cánh cửa gỗ mục, lặng lẽ quan sát, cảm nhận rõ từng nhịp tim hoảng loạn của họ qua lớp cảm biến mà hệ thống cấp cho một BOSS.\n\nCô chọn thời điểm hoàn hảo — ngay khi cả nhóm tách ra tìm manh mối — để một trong các linh thể của mình tạo ra tiếng bước chân nặng nề phía sau lưng cô gái đi lẻ. Tiếng hét thất thanh vang lên, kéo theo điểm uy hiếp nhảy vọt thêm tám điểm.\n\nNhìn con số 23 hiện trên bảng điều khiển, Bối Song lần đầu tiên từ khi \"sống lại\" trong vai BOSS cảm thấy một tia hy vọng mong manh. Có lẽ, con đường sinh tồn trong thế giới điên đảo này, không hẳn là không có lối ra.",
+      },
+    ],
   },
   {
     slug: "vuong-quoc-suong-mu",
@@ -275,6 +313,30 @@ export const STORY_LIST: Story[] = [
     ratingCount: 175,
     views: "1,8k",
     chapterCount: 4,
+    firstChapterContent:
+      "Nguyên Khinh Khinh từng là một món đồ sứ thanh hoa trải qua nghìn năm hấp thụ linh khí mà thành tinh, vậy mà khi mở mắt, nàng lại thấy mình nằm giữa một phòng bệnh viện sang trọng, xung quanh là những gương mặt xa lạ đang khóc trong vui mừng: \"Tìm được rồi! Con gái thất lạc của nhà họ Chử cuối cùng cũng tìm được rồi!\"",
+    chapters: [
+      {
+        title: "Tỉnh dậy trong thân phận con gái thất lạc",
+        content:
+          "Nguyên Khinh Khinh từng là một món đồ sứ thanh hoa trải qua nghìn năm hấp thụ linh khí mà thành tinh, vậy mà khi mở mắt, nàng lại thấy mình nằm giữa một phòng bệnh viện sang trọng, xung quanh là những gương mặt xa lạ đang khóc trong vui mừng: \"Tìm được rồi! Con gái thất lạc của nhà họ Chử cuối cùng cũng tìm được rồi!\"\n\nKý ức chắp vá cho nàng biết: mười tám năm trước, hai đứa trẻ sơ sinh bị bệnh viện bế nhầm, một tiểu thư nhà giàu lớn lên trong gia đình nghèo, còn thân xác nàng đang mượn — vốn thuộc về đứa trẻ nhà nghèo — nay được đón về đúng vị trí \"tiểu thư đích thực\" của gia tộc họ Chử.\n\nNàng chưa kịp xử lý hết mọi chuyện thì một khả năng kỳ lạ chợt trỗi dậy trong đầu — nàng có thể nghe thấy tiếng lòng của mọi người xung quanh, rõ như nghe chuông gió. Và tiếng lòng đầu tiên nàng \"nghe lén\" được, lại là của chính người mẹ đang ôm nàng khóc nức nở: \"Xin lỗi con, mẹ phải đóng kịch thế này, vì gia tộc...\"",
+      },
+      {
+        title: "Bữa cơm đoàn tụ",
+        content:
+          "Giữa bữa cơm đoàn tụ đầu tiên, cả nhà họ Chử thay nhau bày tỏ yêu thương nàng bằng lời nói ngọt ngào, nhưng tiếng lòng mà Khinh Khinh nghe được lại hoàn toàn khác: người chị cả thầm tính kế gạt nàng ra khỏi quyền thừa kế, người chú thầm oán trách sự trở về của nàng sẽ chia bớt gia sản.\n\nKhinh Khinh vẫn mỉm cười ăn uống bình thản, trong lòng thầm đánh giá lại toàn bộ bàn cờ mà nàng vừa bị đẩy vào. Là một món đồ sứ từng chứng kiến bao đời chủ nhân tranh đoạt, trò giả tạo của người phàm này, với nàng, chẳng khác nào trò trẻ con.\n\nChỉ có một tiếng lòng khiến nàng khựng lại vài giây — của vị \"anh rể tương lai\" sắp cưới chị hai nàng, ngồi cuối bàn, trầm mặc lạ thường. Tiếng lòng hắn không giống người thường chút nào: lạnh lẽo, trống rỗng, như vọng ra từ một nơi đã ngừng đập suốt nghìn năm.",
+      },
+      {
+        title: "Tiếng lòng ngàn năm",
+        content:
+          "Khinh Khinh âm thầm dò xét người đàn ông ấy — Mục Hạc Hiên, vị hôn phu tương lai được cả nhà họ Chử ca ngợi là hoàn mỹ không tì vết. Càng quan sát, nàng càng nhận ra những điều bất thường: hắn không đổ bóng dưới ánh đèn quá gắt, và tay hắn luôn lạnh đến mức ngay cả tách trà nóng cũng không thể làm ấm lên.\n\nMột đêm, nàng vô tình \"nghe lén\" được tiếng lòng thật sự của hắn, không phải vọng ra từ suy nghĩ, mà từ một nơi sâu hơn — như một lời nguyền đã ngủ yên ngàn năm: \"Một ngàn năm rồi... cuối cùng cũng có người nghe thấy ta.\"\n\nKhinh Khinh đứng sững giữa hành lang tối, lần đầu tiên trong kiếp làm đồ sứ thành tinh của mình, nàng cảm nhận được một linh hồn còn cô độc hơn cả nàng. Và nàng biết, bí mật của gia tộc họ Chử chắc chắn không chỉ dừng lại ở một vụ bế nhầm con.",
+      },
+      {
+        title: "Lời cảnh cáo ngầm",
+        content:
+          "Sáng hôm sau, Khinh Khinh quyết định dò hỏi quản gia già nhất trong phủ về gốc gác của Mục Hạc Hiên. Bà lão tái mặt, kéo nàng vào một góc khuất, giọng run run: \"Thiếu gia à, đừng hỏi nhiều về người đó. Hai mươi năm trước, phu nhân cả nhà ta...\"\n\nCâu chuyện bị cắt ngang bởi tiếng bước chân quen thuộc. Mục Hạc Hiên xuất hiện ở đầu hành lang, ánh mắt nhìn thẳng vào Khinh Khinh như đã biết rõ mọi chuyện nàng vừa nghe được. Hắn khẽ nhếch môi, nụ cười vừa dịu dàng vừa chứa đựng một lời cảnh cáo ngầm.\n\n\"Tiểu thư tò mò về ta sao?\" hắn hỏi, giọng trầm thấp. \"Vậy thì, đổi lại, ta cũng rất muốn biết... vì sao một món đồ sứ lại biết nghe tiếng lòng người khác.\"",
+      },
+    ],
   },
 ];
 
