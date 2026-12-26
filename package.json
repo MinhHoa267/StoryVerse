@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed:admin": "tsx --env-file=.env.local scripts/seed-admin.ts",
+    "seed:community": "tsx scripts/seed-community.ts",
     "test:postman": "newman run postman/truyen-ai-auth.postman_collection.json -e postman/local.postman_environment.json"
   },
   "dependencies": {
