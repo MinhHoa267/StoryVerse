@@ -12,6 +12,16 @@ const SAMPLE_AUDIO = [
   { story: "Mật Mã Tinh Vân", chapter: "Chương 3", voice: "Lan Nhi", status: "warning", label: "Processing", duration: "22:12" },
   { story: "Cô Nàng Đến Từ Tương Lai", chapter: "Chương 4", voice: "Gia Huy", status: "gray", label: "Lỗi thời", duration: "23:13" },
   { story: "Rồng Thức Giấc", chapter: "Chương 5", voice: "Banmai", status: "success", label: "Ready", duration: "24:14" },
+  // Bổ sung thêm theo yêu cầu (mục 5) — dùng tên truyện thật và 4 giọng đọc
+  // thật (Linh/Minh/Hà/Khoa) đang dùng ở trang Nghe truyện cho nhất quán.
+  { story: "Khi Linh Khí Sống Lại: Nhật Ký Tu Tiên Ở Thời Hiện Đại", chapter: "Chương 1", voice: "Linh", status: "success", label: "Ready", duration: "18:32" },
+  { story: "Khi Linh Khí Sống Lại: Nhật Ký Tu Tiên Ở Thời Hiện Đại", chapter: "Chương 2", voice: "Minh", status: "success", label: "Ready", duration: "19:05" },
+  { story: "Tôi Làm BOSS Trong Thế Giới Game Kinh Dị", chapter: "Chương 1", voice: "Hà", status: "warning", label: "Processing", duration: "16:48" },
+  { story: "Tôi Làm BOSS Trong Thế Giới Game Kinh Dị", chapter: "Chương 2", voice: "Khoa", status: "success", label: "Ready", duration: "17:21" },
+  { story: "Cô Nàng Đến Từ Tương Lai", chapter: "Chương 1", voice: "Linh", status: "success", label: "Ready", duration: "15:59" },
+  { story: "Cả Nhà Lén Nghe Tiếng Lòng, Cái Nhà Này Chưa Chết Tất Cả Đều Nhờ Tôi", chapter: "Chương 1", voice: "Hà", status: "success", label: "Ready", duration: "21:40" },
+  { story: "Cả Nhà Lén Nghe Tiếng Lòng, Cái Nhà Này Chưa Chết Tất Cả Đều Nhờ Tôi", chapter: "Chương 2", voice: "Minh", status: "danger", label: "Failed", duration: "22:03" },
+  { story: "Mắt Biếc", chapter: "Chương 1", voice: "Khoa", status: "gray", label: "Lỗi thời", duration: "14:27" },
 ];
 
 export default function AdminAudioPage() {
