@@ -6,6 +6,8 @@
 // never wired to anything).
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FaStar } from "react-icons/fa";
+import { FiChevronRight } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { Spinner } from "../_components/Spinner";
@@ -124,7 +126,7 @@ export default function LibraryPage() {
             {favorites === null && <p style={{ color: "var(--text-muted)" }}>Đang tải…</p>}
             {favorites?.length === 0 && (
               <p style={{ color: "var(--text-muted)" }}>
-                Bạn chưa yêu thích truyện nào. Vào trang chi tiết truyện và bấm “♡ Yêu thích” để lưu vào đây.
+                Bạn chưa yêu thích truyện nào. Vào trang chi tiết truyện và bấm nút Yêu thích để lưu vào đây.
               </p>
             )}
             <div className="story-grid">
@@ -139,7 +141,9 @@ export default function LibraryPage() {
                       <p className="story-card__author">
                         {t.author} · {t.genres[0]}
                       </p>
-                      <p className="story-card__rating">★ {t.rating.toFixed(1)} · {t.chapterCount} chương</p>
+                      <p className="story-card__rating">
+                        <FaStar aria-hidden="true" /> {t.rating.toFixed(1)} · {t.chapterCount} chương
+                      </p>
                     </div>
                   </Link>
                   <button
@@ -164,7 +168,7 @@ export default function LibraryPage() {
                 onClick={clearAllHistory}
                 disabled={busyKey === "clear-all" || (history?.length ?? 0) === 0}
               >
-                {busyKey === "clear-all" ? <Spinner /> : "Xóa tất cả ›"}
+                {busyKey === "clear-all" ? <Spinner /> : <>Xóa tất cả <FiChevronRight aria-hidden="true" /></>}
               </button>
             </h2>
             {history === null && <p style={{ color: "var(--text-muted)" }}>Đang tải…</p>}

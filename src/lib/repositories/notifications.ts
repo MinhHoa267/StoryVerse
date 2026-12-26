@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { pickConnection, isUuid, type Database } from "../db";
 
-export type NotificationType = "post_approved" | "post_rejected" | "story_comment" | "story_like";
+export type NotificationType = "post_approved" | "post_rejected" | "story_comment" | "story_like" | "audio_ready";
 
 export interface NotificationRow {
   id: string;

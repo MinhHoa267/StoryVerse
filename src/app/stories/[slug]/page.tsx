@@ -6,6 +6,8 @@
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { FaHeart, FaRegHeart, FaRegStar, FaStar } from "react-icons/fa";
+import { FiPlay } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
@@ -201,13 +203,18 @@ export default function StoryDetailPage() {
               ))}
             </div>
             <p className="meta">
-              ★ {displayRating.toFixed(1)} ({displayRatingCount.toLocaleString("vi-VN")} đánh giá) · {story.views}{" "}
+              <FaStar aria-hidden="true" /> {displayRating.toFixed(1)} ({displayRatingCount.toLocaleString("vi-VN")} đánh giá) · {story.views}{" "}
               lượt xem · {story.chapterCount} chương
-              {!loadingSocial && <> · ♥ {likeCount} lượt thích</>}
+              {!loadingSocial && (
+                <>
+                  {" "}
+                  · <FaHeart aria-hidden="true" /> {likeCount} lượt thích
+                </>
+              )}
             </p>
             <div className="detail-actions">
               <Link href={`/read/${story.slug}?chapter=${resumeChapter}`} className="btn btn--primary">
-                ▶ {resumeChapter > 1 ? `Đọc tiếp · Chương ${resumeChapter}` : "Đọc tiếp · Chương 1"}
+                <FiPlay aria-hidden="true" /> {resumeChapter > 1 ? `Đọc tiếp · Chương ${resumeChapter}` : "Đọc tiếp · Chương 1"}
               </Link>
               <Link href={`/listen/${story.slug}`} className="btn btn--outline">
                 Nghe AI
@@ -216,7 +223,13 @@ export default function StoryDetailPage() {
                   nên trông dư thừa — nay gộp làm 1: bấm là vừa lưu thư viện
                   vừa tính 1 lượt thích công khai. */}
               <button className="btn" onClick={toggleFavorite} disabled={favoriteBusy}>
-                {favoriteBusy ? <Spinner /> : isFavorited ? "♥ Đã yêu thích" : "♡ Yêu thích"}
+                {favoriteBusy ? (
+                  <Spinner />
+                ) : isFavorited ? (
+                  <><FaHeart aria-hidden="true" /> Đã yêu thích</>
+                ) : (
+                  <><FaRegHeart aria-hidden="true" /> Yêu thích</>
+                )}
               </button>
             </div>
             <p className="detail-summary-title">Giới thiệu</p>
@@ -251,7 +264,7 @@ export default function StoryDetailPage() {
                 aria-label={`${n} sao`}
                 style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, padding: 2, color: n <= newRating ? "#f5a623" : "var(--text-faint)" }}
               >
-                {n <= newRating ? "★" : "☆"}
+                {n <= newRating ? <FaStar aria-hidden="true" /> : <FaRegStar aria-hidden="true" />}
               </button>
             ))}
           </div>
@@ -284,9 +297,10 @@ export default function StoryDetailPage() {
                 </div>
               </div>
               {!!c.rating && (
-                <span style={{ marginLeft: "auto", color: "#f5a623", fontSize: 14, whiteSpace: "nowrap" }}>
-                  {"★".repeat(c.rating)}
-                  {"☆".repeat(5 - c.rating)}
+                <span style={{ marginLeft: "auto", color: "#f5a623", fontSize: 14, whiteSpace: "nowrap", display: "inline-flex", gap: 1 }}>
+                  {Array.from({ length: 5 }, (_, i) =>
+                    i < (c.rating ?? 0) ? <FaStar key={i} aria-hidden="true" /> : <FaRegStar key={i} aria-hidden="true" />,
+                  )}
                 </span>
               )}
             </div>

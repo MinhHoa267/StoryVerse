@@ -2,6 +2,7 @@
 
 // Quản lý người dùng (AD-06) — GỌI THẬT API /api/admin/users (list + khóa/mở khóa + đổi vai trò).
 import { useCallback, useEffect, useState } from "react";
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 
@@ -154,11 +155,11 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="pagination">
-        <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>‹</button>
+        <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}><FiChevronLeft aria-hidden="true" /></button>
         <span style={{ display: "flex", alignItems: "center", padding: "0 10px", fontSize: 13 }}>
           Trang {page} / {totalPages}
         </span>
-        <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>›</button>
+        <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}><FiChevronRight aria-hidden="true" /></button>
       </div>
     </AdminShell>
   );

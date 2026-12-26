@@ -3,7 +3,9 @@
 // Khung giao diện dùng chung cho mọi trang Admin: sidebar tối bên trái + thanh trên cùng.
 // Mỗi trang admin chỉ cần bọc nội dung của mình trong <AdminShell active="..." title="...">.
 import Link from "next/link";
+import { FiBell, FiChevronLeft, FiSearch } from "react-icons/fi";
 import type { User } from "@/lib/clientAuth";
+import { ThemeToggle } from "./SiteNavbar";
 
 const MENU_GROUPS = [
   {
@@ -55,7 +57,7 @@ export function AdminShell({
         </div>
 
         <Link href="/" className="admin-sidebar__back">
-          ‹ Về trang chủ
+          <FiChevronLeft aria-hidden="true" /> Về trang chủ
         </Link>
 
         {MENU_GROUPS.map((group) => (
@@ -89,9 +91,13 @@ export function AdminShell({
         <header className="admin-topbar">
           <h1>{title}</h1>
           <div className="admin-topbar__right">
-            <div className="admin-search">🔍 Tìm kiếm nhanh…</div>
+            <div className="admin-search">
+              <FiSearch aria-hidden="true" /> Tìm kiếm nhanh…
+            </div>
+            <ThemeToggle />
             <span className="navbar__bell">
-              🔔<span className="dot">5</span>
+              <FiBell aria-hidden="true" />
+              <span className="dot">5</span>
             </span>
             <div className="avatar" style={{ background: "#f59e0b" }}>
               {user.displayName?.trim()?.[0]?.toUpperCase() ?? "A"}

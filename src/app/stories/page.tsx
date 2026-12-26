@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { FaStar } from "react-icons/fa";
 import { useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { StoryCover } from "../_components/StoryCover";
@@ -100,7 +101,7 @@ function StoriesPage() {
                   {story.author} · {story.genres.join(", ")}
                 </p>
                 <p className="story-card__rating">
-                  ★ {story.rating.toFixed(1)} · {story.chapterCount} chương
+                  <FaStar aria-hidden="true" /> {story.rating.toFixed(1)} · {story.chapterCount} chương
                 </p>
                 <div className="story-card__actions">
                   <Link href={`/stories/${story.slug}`} className="btn btn--sm btn--primary">

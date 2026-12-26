@@ -108,6 +108,13 @@ export const pregenerateAudioSchema = z.object({
   phase: z.enum(["first", "second"]),
 });
 
+// Trình duyệt (trang /listen) tự phát hiện 1 chương vừa tạo audio ngầm xong,
+// báo cho server tạo thông báo chuông cho người dùng hiện tại.
+export const audioReadyNotifySchema = z.object({
+  chapterNo: z.coerce.number().int().min(1),
+  voiceId: z.string().trim().min(1).max(50),
+});
+
 // Khuôn tham số truy vấn danh sách người dùng (?q=&role=&status=&page=&pageSize=)
 export const listUsersQuerySchema = z.object({
   // Từ khóa tìm kiếm

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { notFound, useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { FiChevronLeft, FiChevronRight, FiType } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { findBySlug } from "@/lib/mockStories";
 
@@ -153,11 +154,13 @@ function ReadPage() {
     <div className={`reader--${theme}`} style={{ minHeight: "100vh" }}>
       <div className="reader-top">
         <Link href={`/stories/${story.slug}`} className="link" style={{ color: "inherit" }}>
-          ‹ {story.title}
+          <FiChevronLeft aria-hidden="true" /> {story.title}
         </Link>
         <span className="reader-top__title">Chương {chapterCount} / {story.chapterCount}</span>
         <div style={{ display: "flex", gap: 8 }}>
-          <button className="btn btn--sm">Aa Tùy chỉnh</button>
+          <button className="btn btn--sm">
+            <FiType aria-hidden="true" /> Tùy chỉnh
+          </button>
           <Link href={`/listen/${story.slug}`} className="btn btn--sm btn--primary">
             Nghe AI
           </Link>
@@ -177,11 +180,11 @@ function ReadPage() {
               className="btn btn--outline"
               aria-disabled={chapterCount <= 1}
             >
-              ‹ Chương trước
+              <FiChevronLeft aria-hidden="true" /> Chương trước
             </Link>
             {chapterCount < story.chapterCount ? (
               <Link href={`/read/${story.slug}?chapter=${chapterCount + 1}`} className="btn btn--primary">
-                Chương sau ›
+                Chương sau <FiChevronRight aria-hidden="true" />
               </Link>
             ) : (
               <span className="btn btn--primary" style={{ opacity: 0.5, cursor: "default", pointerEvents: "none" }}>

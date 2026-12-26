@@ -7,8 +7,40 @@
 // API instead of a hardcoded "3" badge — it opens a dropdown with a per-item
 // delete button.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { FiBell, FiMoon, FiSearch, FiSun, FiX } from "react-icons/fi";
 import { getToken, type User } from "@/lib/clientAuth";
+import { getSiteTheme, setSiteTheme, type SiteTheme } from "@/lib/siteTheme";
+
+export function ThemeToggle() {
+  // Lazy-init = false để khớp với HTML do server render (tránh hydration
+  // mismatch); giá trị thật được đồng bộ lại ngay trong useEffect bên dưới
+  // (script inline trong <head> đã set data-theme trước khi paint rồi).
+  const [theme, setThemeState] = useState<SiteTheme>("light");
+
+  useEffect(() => {
+    setThemeState(getSiteTheme());
+  }, []);
+
+  const toggle = () => {
+    const next: SiteTheme = theme === "dark" ? "light" : "dark";
+    setSiteTheme(next);
+    setThemeState(next);
+  };
+
+  return (
+    <button
+      type="button"
+      className="navbar__theme-toggle"
+      onClick={toggle}
+      aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+      title={theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
+    >
+      {theme === "dark" ? <FiSun aria-hidden="true" /> : <FiMoon aria-hidden="true" />}
+    </button>
+  );
+}
 
 const NAV_LINKS = [
   { href: "/", label: "Trang chủ", key: "home" },
@@ -42,6 +74,7 @@ function formatRelativeTime(iso: string): string {
 }
 
 function NotificationBell() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -93,7 +126,8 @@ function NotificationBell() {
   return (
     <div className="notif-wrap" ref={wrapRef}>
       <button className="navbar__bell" onClick={toggleOpen} aria-label="Thông báo">
-        🔔{unreadCount > 0 && <span className="dot">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+        <FiBell aria-hidden="true" />
+        {unreadCount > 0 && <span className="dot">{unreadCount > 9 ? "9+" : unreadCount}</span>}
       </button>
       {open && (
         <div className="notif-dropdown">
@@ -101,12 +135,26 @@ function NotificationBell() {
           {items?.length === 0 && <div className="notif-dropdown__empty">Không có thông báo nào.</div>}
           {items?.map((n) => (
             <div className="notif-item" key={n.id}>
-              <div className="notif-item__body">
+              {/* User-requested: click vào thông báo điều hướng tới đúng trang
+                  (ví dụ /listen/...?chapter=N khi audio vừa tạo xong ngầm). Dùng
+                  <button> thay vì bọc cả dòng trong <Link> để nút Xóa bên cạnh
+                  vẫn bấm được độc lập (không bị nuốt sự kiện bởi link cha). */}
+              <button
+                type="button"
+                className="notif-item__body"
+                style={{ background: "none", border: "none", textAlign: "left", cursor: n.link ? "pointer" : "default", padding: 0 }}
+                onClick={() => {
+                  if (n.link) {
+                    setOpen(false);
+                    router.push(n.link);
+                  }
+                }}
+              >
                 <div>{n.message}</div>
                 <div className="notif-item__time">{formatRelativeTime(n.createdAt)}</div>
-              </div>
+              </button>
               <button className="notif-item__delete" onClick={() => deleteItem(n.id)} title="Xóa thông báo">
-                ×
+                <FiX aria-hidden="true" />
               </button>
             </div>
           ))}
@@ -142,9 +190,12 @@ export function SiteNavbar({
         ))}
       </nav>
 
-      <div className="navbar__search">🔍 Tìm truyện…</div>
+      <div className="navbar__search">
+        <FiSearch aria-hidden="true" /> Tìm truyện…
+      </div>
 
       <div className="navbar__user">
+        <ThemeToggle />
         <NotificationBell />
         <span className={`role-badge ${user.role === "ADMIN" ? "role-badge--admin" : "role-badge--user"}`}>
           {user.role === "ADMIN" ? "Admin" : "Member"}

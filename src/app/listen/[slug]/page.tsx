@@ -14,16 +14,66 @@
 //     chapters' audio in the background (first half immediately, second half
 //     once the listener is ~80% through the current chapter).
 //   - Feature #9: a "back chapter" link next to the existing "next chapter" one.
+//   - User-requested: a chapter list that auto-loads more as you scroll, with a
+//     loading spinner + rough "còn lại ~Ns" estimate on chapters whose audio is
+//     still being generated in the background, and a bell notification (via
+//     the existing notifications system) once a chapter's audio finishes,
+//     which navigates straight to that chapter when clicked.
 import Link from "next/link";
 import { notFound, useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FiChevronDown, FiChevronLeft, FiChevronRight, FiPause, FiPlay } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
 import { StoryCover } from "../../_components/StoryCover";
-import { findBySlug } from "@/lib/mockStories";
+import { findBySlug, type Story } from "@/lib/mockStories";
 
 const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://localhost:3001";
+
+// User-requested feature: giữ lại giây đang nghe + giọng đang nghe ngay cả khi
+// người dùng tắt HẲN trình duyệt rồi mở lại — lưu vào localStorage (theo từng
+// truyện), độc lập với tiến độ đã lưu trên server (feature #3/#6 cũ ở trên).
+// Dùng cùng cách đặt tên/khuôn mẫu với READER_PREFS_KEY ở trang đọc truyện.
+interface ListenPrefs {
+  chapterNo: number;
+  voice: string;
+  positionSeconds: number;
+  playbackRate: number;
+  volume: number;
+}
+
+function listenPrefsKey(slug: string): string {
+  return `storyverse:listen-prefs:${slug}`;
+}
+
+function loadListenPrefs(slug: string): ListenPrefs | null {
+  if (typeof window === "undefined") return null; // SSR: chưa có localStorage
+  try {
+    const raw = localStorage.getItem(listenPrefsKey(slug));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed.voice !== "string") return null;
+    return {
+      chapterNo: typeof parsed.chapterNo === "number" ? parsed.chapterNo : 1,
+      voice: parsed.voice,
+      positionSeconds: typeof parsed.positionSeconds === "number" ? parsed.positionSeconds : 0,
+      playbackRate: typeof parsed.playbackRate === "number" ? parsed.playbackRate : 1,
+      volume: typeof parsed.volume === "number" ? parsed.volume : 1,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveListenPrefs(slug: string, prefs: ListenPrefs) {
+  try {
+    localStorage.setItem(listenPrefsKey(slug), JSON.stringify(prefs));
+  } catch {
+    // Trình duyệt chặn localStorage (chế độ ẩn danh, hết quota...) — bỏ qua,
+    // không phải lỗi nghiêm trọng vì vẫn còn tiến độ lưu trên server.
+  }
+}
 
 // Tên hiển thị tiếng Việt <-> voiceId thật của Gemini.
 // ⚠️ Gemini không công bố chính thức giới tính/miền cho từng giọng — đây là gán tạm,
@@ -48,6 +98,24 @@ function authHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+// Lấy nội dung của MỘT chương bất kỳ (không chỉ chương hiện tại) — dùng khi
+// kiểm tra trạng thái audio của cả danh sách chương. Cùng thứ tự ưu tiên với
+// audioController.ts (chapters[] thật > firstChapterContent > văn bản mẫu).
+function getChapterContent(story: Story, chapterNo: number): string {
+  return (
+    story.chapters?.[chapterNo - 1]?.content ??
+    story.firstChapterContent ??
+    `Đây là đoạn văn mẫu của truyện ${story.title}, chương ${chapterNo}.`
+  );
+}
+
+// Danh sách chương: số chương hiển thị ban đầu, và mỗi lần "tải thêm" (tự động
+// khi cuộn tới cuối danh sách).
+const CHAPTER_PAGE_SIZE = 20;
+// Chỉ là ước lượng hiển thị cho vui mắt khi đang chờ audio tạo ngầm xong — audio-
+// service không trả về ETA thật nên không thể hiển thị số giây chính xác.
+const GENERATE_ESTIMATE_SECONDS = 25;
+
 export default function ListenPage() {
   const { loading, user, logout, ready } = useRequireAuth();
   const router = useRouter();
@@ -57,7 +125,11 @@ export default function ListenPage() {
   const hasChapterParam = searchParams.has("chapter");
   const chapterCount = Number(searchParams.get("chapter") ?? "1") || 1;
 
-  const [selectedVoice, setSelectedVoice] = useState(VOICES[0].id);
+  // Lazy initializer: đọc localStorage ngay lần render đầu (client-only) thay vì
+  // luôn bắt đầu từ mặc định rồi mới "giật" lại khi hiệu ứng khôi phục chạy —
+  // nhờ vậy giọng/tốc độ/âm lượng đang dùng vẫn đúng kể cả khi mở lại sau khi
+  // đã tắt hẳn trình duyệt, không cần chờ gọi API tiến độ trên server.
+  const [selectedVoice, setSelectedVoice] = useState(() => loadListenPrefs(params.slug)?.voice ?? VOICES[0].id);
   const [voiceStatus, setVoiceStatus] = useState<Record<string, VoiceInfo>>({});
   const [generatingAll, setGeneratingAll] = useState(false);
   const [showText, setShowText] = useState(false);
@@ -67,8 +139,8 @@ export default function ListenPage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [playbackRate, setPlaybackRate] = useState(1);
-  const [volume, setVolume] = useState(1);
+  const [playbackRate, setPlaybackRate] = useState(() => loadListenPrefs(params.slug)?.playbackRate ?? 1);
+  const [volume, setVolume] = useState(() => loadListenPrefs(params.slug)?.volume ?? 1);
 
   // Feature #6: when switching voice mid-listen, remember where we were so we
   // can resume at the same spot once the new voice's audio has loaded.
@@ -78,6 +150,43 @@ export default function ListenPage() {
   const secondHalfTriggeredRef = useRef<Set<number>>(new Set());
   // Feature #3: avoid redirecting to saved progress more than once
   const triedRestoreRef = useRef(false);
+
+  // Danh sách chương (tự load thêm) + trạng thái audio của từng chương theo
+  // giọng đang chọn, dùng để hiện icon loading/đếm ngược và bắn thông báo khi
+  // 1 chương vừa tạo audio ngầm xong.
+  const [visibleChapterCount, setVisibleChapterCount] = useState(CHAPTER_PAGE_SIZE);
+  const [chapterStatus, setChapterStatus] = useState<Record<number, VoiceStatus>>({});
+  const chapterGenStartRef = useRef<Record<number, number>>({}); // chapterNo -> Date.now() khi thấy "generating"
+  const notifiedRef = useRef<Set<string>>(new Set()); // `${chapterNo}:${voiceId}` đã báo chuông rồi, tránh báo trùng
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+  // /audio/check chỉ phân biệt được "đã có" (200) hay "chưa có" (404) — service
+  // không trả về trạng thái "đang xử lý" thật. Nên chỉ coi 1 chương là "đang tạo
+  // ngầm" khi CHÍNH trang này vừa gửi yêu cầu pregenerate cho nó (ghi lại ở đây
+  // từ phản hồi {queued, chapters} của pregenerateAudioController); nếu không,
+  // "chưa có audio" đơn thuần hiển thị là "Chưa tạo", không có icon loading.
+  const queuedChaptersRef = useRef<Set<number>>(new Set());
+  // Tăng mỗi giây (chỉ khi có chương đang "generating") để ép re-render, nhờ đó
+  // số giây ước lượng còn lại hiển thị giảm dần dù nó được TÍNH từ timestamp
+  // chứ không lưu trực tiếp trong state (tránh lệch giờ khi tab bị throttle).
+  const [, forceTick] = useState(0);
+
+  // Ghi nhận các chương vừa được xếp hàng tạo audio ngầm (phản hồi từ
+  // pregenerateAudioController) và cập nhật UI ngay (icon loading hiện liền,
+  // không phải chờ tới lần poll 5s kế tiếp).
+  const markChaptersQueued = (chapterNos: number[]) => {
+    if (chapterNos.length === 0) return;
+    const now = Date.now();
+    setChapterStatus((prev) => {
+      const next = { ...prev };
+      for (const n of chapterNos) {
+        queuedChaptersRef.current.add(n);
+        if (!(n in chapterGenStartRef.current)) chapterGenStartRef.current[n] = now;
+        next[n] = "generating";
+      }
+      return next;
+    });
+    forceTick((t) => t + 1);
+  };
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -91,9 +200,23 @@ export default function ListenPage() {
 
   // Feature #3/#6: restore last listening position (chapter + voice + time).
   // If the URL has no explicit ?chapter=, jump straight to the saved chapter.
+  //
+  // User-requested addition: trước khi chờ server trả lời, dùng ngay bản lưu
+  // trong localStorage (đã có sẵn tức thì, không cần mạng) — nếu server sau đó
+  // trả về tiến độ khác (ví dụ đăng nhập từ máy khác), nó vẫn ghi đè lại như cũ.
   useEffect(() => {
     if (!story || !ready || triedRestoreRef.current) return;
     triedRestoreRef.current = true;
+
+    const local = loadListenPrefs(story.slug);
+    if (local) {
+      if (!hasChapterParam && local.chapterNo !== chapterCount) {
+        router.replace(`/listen/${story.slug}?chapter=${local.chapterNo}`);
+      } else if (local.chapterNo === chapterCount && local.positionSeconds > 0) {
+        pendingSeekRef.current = local.positionSeconds;
+      }
+    }
+
     (async () => {
       try {
         const res = await fetch(`/api/stories/${story.slug}/progress?kind=listen`, { headers: authHeaders() });
@@ -145,6 +268,103 @@ export default function ListenPage() {
     };
   }, [content, story]);
 
+  // User-requested: tự động load thêm chương khi cuộn tới cuối danh sách.
+  useEffect(() => {
+    const el = loadMoreSentinelRef.current;
+    if (!el || !story || visibleChapterCount >= story.chapterCount) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleChapterCount((n) => Math.min(story.chapterCount, n + CHAPTER_PAGE_SIZE));
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [story, visibleChapterCount]);
+
+  // User-requested: kiểm tra trạng thái audio (theo giọng đang chọn) của TOÀN BỘ
+  // chương đang hiển thị trong danh sách, định kỳ — để hiện icon loading/đếm
+  // ngược cho chương đang tạo ngầm, và phát hiện lúc nó chuyển sang "ready" để
+  // bắn thông báo chuông (chỉ 1 lần mỗi chương+giọng, nhờ notifiedRef).
+  useEffect(() => {
+    if (!story) return;
+    let cancelled = false;
+
+    const checkAll = async () => {
+      const chapterNumbers = Array.from({ length: visibleChapterCount }, (_, i) => i + 1);
+      const results = await Promise.all(
+        chapterNumbers.map(async (chapterNo) => {
+          try {
+            const res = await fetch(`${AUDIO_SERVICE_URL}/audio/check`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: getChapterContent(story, chapterNo), voiceId: selectedVoice }),
+            });
+            if (res.status === 404) return [chapterNo, "not_ready"] as const;
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return [chapterNo, "ready"] as const;
+          } catch {
+            return [chapterNo, "unknown"] as const; // audio-service không trả lời lần này -> giữ nguyên trạng thái cũ
+          }
+        }),
+      );
+      if (cancelled) return;
+
+      setChapterStatus((prev) => {
+        const next = { ...prev };
+        let anyGenerating = false;
+        for (const [chapterNo, outcome] of results) {
+          if (outcome === "unknown") continue; // không rõ ràng -> không đổi, tránh nhấp nháy sai
+          const was = prev[chapterNo];
+          const status: VoiceStatus =
+            outcome === "ready" ? "ready" : queuedChaptersRef.current.has(chapterNo) ? "generating" : "not_created";
+          next[chapterNo] = status;
+
+          if (status === "generating") {
+            anyGenerating = true;
+            if (!(chapterNo in chapterGenStartRef.current)) chapterGenStartRef.current[chapterNo] = Date.now();
+          } else {
+            delete chapterGenStartRef.current[chapterNo];
+          }
+
+          // Phát hiện chuyển từ "đang tạo ngầm" sang "ready" -> báo chuông
+          if (status === "ready" && was === "generating") {
+            queuedChaptersRef.current.delete(chapterNo);
+            const notifyKey = `${chapterNo}:${selectedVoice}`;
+            if (!notifiedRef.current.has(notifyKey)) {
+              notifiedRef.current.add(notifyKey);
+              fetch(`/api/stories/${story.slug}/audio/notify-ready`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...authHeaders() },
+                body: JSON.stringify({ chapterNo, voiceId: selectedVoice }),
+              }).catch(() => {});
+            }
+          }
+        }
+        if (anyGenerating) forceTick((t) => t + 1);
+        return next;
+      });
+    };
+
+    checkAll();
+    const id = setInterval(checkAll, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [story, selectedVoice, visibleChapterCount]);
+
+  // Đếm ngược ước lượng (chỉ để trực quan) cho các chương đang "generating" —
+  // tick mỗi giây để con số hiển thị giảm dần.
+  useEffect(() => {
+    const hasGenerating = Object.values(chapterStatus).includes("generating");
+    if (!hasGenerating) return;
+    const id = setInterval(() => forceTick((t) => t + 1), 1000);
+    return () => clearInterval(id);
+  }, [chapterStatus]);
+
   // Feature #3: periodically persist listening progress while playing, and once on pause
   useEffect(() => {
     if (!story || !isPlaying) return;
@@ -157,6 +377,21 @@ export default function ListenPage() {
     }, 5000);
     return () => clearInterval(id);
   }, [story, isPlaying, chapterCount, currentTime, selectedVoice]);
+
+  // User-requested addition: luôn ghi lại giây đang nghe + giọng đang nghe (và
+  // tốc độ/âm lượng) vào localStorage mỗi khi có gì thay đổi — không phụ thuộc
+  // isPlaying như effect lưu server ở trên, nên kể cả khi đang tạm dừng (pause)
+  // giá trị vẫn được cập nhật, và vẫn còn nguyên sau khi tắt hẳn trình duyệt.
+  useEffect(() => {
+    if (!story) return;
+    saveListenPrefs(story.slug, {
+      chapterNo: chapterCount,
+      voice: selectedVoice,
+      positionSeconds: currentTime,
+      playbackRate,
+      volume,
+    });
+  }, [story, chapterCount, selectedVoice, currentTime, playbackRate, volume]);
 
   // Feature #8 (second half): once the listener is ~80% through the chapter,
   // silently queue the remaining chapters' audio. Gated to Admin because
@@ -171,7 +406,12 @@ export default function ListenPage() {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ voiceId: selectedVoice, afterChapter: chapterCount, phase: "second" }),
-      }).catch(() => {});
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { queued: number; chapters: number[] } | null) => {
+          if (data?.chapters?.length) markChaptersQueued(data.chapters);
+        })
+        .catch(() => {});
     }
   }, [story, isAdmin, isPlaying, currentTime, duration, chapterCount, selectedVoice]);
 
@@ -199,7 +439,12 @@ export default function ListenPage() {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ voiceId, afterChapter: chapterCount, phase: "first" }),
-      }).catch(() => {});
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { queued: number; chapters: number[] } | null) => {
+          if (data?.chapters?.length) markChaptersQueued(data.chapters);
+        })
+        .catch(() => {});
     } catch {
       setVoiceStatus((prev) => ({
         ...prev,
@@ -301,6 +546,12 @@ export default function ListenPage() {
                 onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
                 onLoadedMetadata={(e) => {
                   setDuration(e.currentTarget.duration);
+                  // User-requested addition: mỗi <audio> mới (đổi giọng, đổi
+                  // chương) đều bắt đầu lại từ playbackRate/volume mặc định của
+                  // trình duyệt — áp lại tốc độ + âm lượng đã lưu để giữ đúng
+                  // cài đặt của người dùng xuyên suốt.
+                  e.currentTarget.playbackRate = playbackRate;
+                  e.currentTarget.volume = volume;
                   // Feature #6: resume at the remembered position after a voice switch
                   // (or feature #3: resume saved progress on first load)
                   if (pendingSeekRef.current != null) {
@@ -361,7 +612,7 @@ export default function ListenPage() {
                 onClick={togglePlay}
                 disabled={!currentVoiceInfo.url}
               >
-                {isPlaying ? "⏸" : "▶"}
+                {isPlaying ? <FiPause aria-hidden="true" /> : <FiPlay aria-hidden="true" />}
               </button>
               <button className="btn btn--sm" onClick={() => seekBy(15)} disabled={!currentVoiceInfo.url}>
                 +15s
@@ -398,7 +649,7 @@ export default function ListenPage() {
             )}
 
             <button className="link" onClick={() => setShowText((v) => !v)} style={{ fontSize: 13 }}>
-              {showText ? "▾" : "▸"} Đọc bằng văn bản
+              {showText ? <FiChevronDown aria-hidden="true" /> : <FiChevronRight aria-hidden="true" />} Đọc bằng văn bản
             </button>
             {showText && <p style={{ fontSize: 13.5, lineHeight: 1.7, marginTop: 10 }}>{content}</p>}
 
@@ -406,14 +657,14 @@ export default function ListenPage() {
             <div style={{ marginTop: 16, display: "flex", justifyContent: "space-between" }}>
               {prevChapter ? (
                 <Link href={`/listen/${story.slug}?chapter=${prevChapter}`} className="link">
-                  ‹ Nghe lại Chương {prevChapter}
+                  <FiChevronLeft aria-hidden="true" /> Nghe lại Chương {prevChapter}
                 </Link>
               ) : (
                 <span />
               )}
               {nextChapter && (
                 <Link href={`/listen/${story.slug}?chapter=${nextChapter}`} className="link">
-                  Hết chương → nghe tiếp Chương {nextChapter} ›
+                  Hết chương → nghe tiếp Chương {nextChapter} <FiChevronRight aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -487,9 +738,68 @@ export default function ListenPage() {
           </div>
         </div>
 
+        {/* User-requested: danh sách chương (tự load thêm khi cuộn tới cuối),
+            hiện icon loading + số giây ước lượng còn lại cho chương đang được
+            tạo audio ngầm; chương nào tạo xong sẽ tự chuyển sang "Sẵn sàng" và
+            đồng thời có thông báo chuông (xem SiteNavbar) để bấm nhảy tới thẳng. */}
+        <div className="chapter-list-card" style={{ marginTop: 20 }}>
+          <h4 style={{ margin: "0 0 12px", fontSize: 14 }}>Danh sách chương ({story.chapterCount})</h4>
+          <div style={{ maxHeight: 360, overflowY: "auto" }}>
+            {Array.from({ length: Math.min(visibleChapterCount, story.chapterCount) }, (_, i) => i + 1).map((n) => {
+              const status = chapterStatus[n];
+              const genStart = chapterGenStartRef.current[n];
+              const remaining =
+                status === "generating" && genStart
+                  ? Math.max(3, GENERATE_ESTIMATE_SECONDS - Math.floor((Date.now() - genStart) / 1000))
+                  : null;
+              const chapterTitle = story.chapters?.[n - 1]?.title;
+              return (
+                <Link
+                  key={n}
+                  href={`/listen/${story.slug}?chapter=${n}`}
+                  className="chapter-list-row"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "9px 4px",
+                    borderBottom: "1px solid var(--border)",
+                    fontSize: 13.5,
+                    fontWeight: n === chapterCount ? 700 : 400,
+                    color: "inherit",
+                  }}
+                >
+                  <span>
+                    Chương {n}
+                    {chapterTitle ? `: ${chapterTitle}` : ""}
+                  </span>
+                  {status === "generating" ? (
+                    <span style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--text-muted)", fontSize: 12 }}>
+                      <Spinner /> Đang tạo ngầm… {remaining != null ? `~${remaining}s` : ""}
+                    </span>
+                  ) : status === "ready" ? (
+                    <span className="badge badge--success">Sẵn sàng</span>
+                  ) : (
+                    <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Chưa tạo</span>
+                  )}
+                </Link>
+              );
+            })}
+            {visibleChapterCount < story.chapterCount ? (
+              <div ref={loadMoreSentinelRef} style={{ textAlign: "center", padding: 10, fontSize: 12, color: "var(--text-muted)" }}>
+                Đang tải thêm chương…
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", padding: 10, fontSize: 12, color: "var(--text-muted)" }}>
+                Đã hiển thị hết {story.chapterCount} chương.
+              </div>
+            )}
+          </div>
+        </div>
+
         <p style={{ marginTop: 24 }}>
           <Link href={`/stories/${story.slug}`} className="link">
-            ‹ Quay lại trang truyện
+            <FiChevronLeft aria-hidden="true" /> Quay lại trang truyện
           </Link>
         </p>
       </main>

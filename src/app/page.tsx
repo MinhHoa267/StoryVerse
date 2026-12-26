@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { FaStar } from "react-icons/fa";
+import { FiChevronRight, FiHeadphones, FiTool, FiZap } from "react-icons/fi";
 import { TOKEN_STORAGE_KEY, useUser } from "@/lib/clientAuth";
 import AuthShowcase from "./_components/AuthShowcase";
 import { SiteNavbar } from "./_components/SiteNavbar";
@@ -170,7 +172,7 @@ function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
         {user.role === "ADMIN" && (
           <section className="admin-banner">
             <span>
-              🛠️ Bạn đang đăng nhập với quyền <strong>Quản trị viên</strong>.
+              <FiTool aria-hidden="true" /> Bạn đang đăng nhập với quyền <strong>Quản trị viên</strong>.
             </span>
             <Link href="/admin" className="btn btn--sm">
               Vào trang quản trị
@@ -179,9 +181,9 @@ function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
         )}
 
         <h2 className="section-title">
-          ✨ Truyện mới cập nhật
+          <span><FiZap aria-hidden="true" /> Truyện mới cập nhật</span>
           <Link href="/stories" className="link" style={{ fontSize: 13.5 }}>
-            Xem tất cả ›
+            Xem tất cả <FiChevronRight aria-hidden="true" />
           </Link>
         </h2>
         <div className="story-grid">
@@ -196,14 +198,14 @@ function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
                   {story.author} · {story.genres[0]}
                 </p>
                 <p className="story-card__rating">
-                  ★ {story.rating.toFixed(1)} · {story.chapterCount} chương
+                  <FaStar aria-hidden="true" /> {story.rating.toFixed(1)} · {story.chapterCount} chương
                 </p>
                 <div className="story-card__actions">
                   <Link href={`/stories/${story.slug}`} className="btn btn--sm btn--primary">
                     Đọc tiếp
                   </Link>
                   <Link href={`/listen/${story.slug}`} className="btn btn--sm">
-                    🎧 Nghe AI
+                    <FiHeadphones aria-hidden="true" /> Nghe AI
                   </Link>
                 </div>
               </div>

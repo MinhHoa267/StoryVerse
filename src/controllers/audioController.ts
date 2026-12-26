@@ -1,9 +1,18 @@
-// Controller layer for /api/stories/:slug/audio/pregenerate (feature #8,
-// Admin only): kicks off background AI-audio generation for upcoming chapters.
+// Controller layer for /api/stories/:slug/audio/* :
+//  - pregenerate (feature #8, Admin only): kicks off background AI-audio
+//    generation for upcoming chapters.
+//  - notify-ready (user-requested): the /listen page polls the (free)
+//    audio-service /audio/check endpoint client-side and detects, by itself,
+//    the moment a chapter's background-generated audio flips from
+//    "generating" to "ready" — there is no server-side job queue in this demo
+//    project to push that event, so the browser tells the server once it
+//    notices, and the server turns that into a normal bell notification
+//    (reusing the same notifications table/UI as everything else).
 import { sendJson, readJson } from "@/lib/http";
 import { notFoundError } from "@/lib/errors";
-import { validateData, pregenerateAudioSchema } from "@/lib/validation";
+import { validateData, pregenerateAudioSchema, audioReadyNotifySchema } from "@/lib/validation";
 import { findBySlug } from "@/lib/mockStories";
+import { createNotification } from "@/lib/repositories/notifications";
 import type { RouteArgs } from "@/lib/guard";
 
 const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://localhost:3001";
@@ -46,4 +55,21 @@ export async function pregenerateAudioController(req: Request, { params }: Route
   });
 
   return sendJson({ queued: items.length, chapters: targetChapterNumbers });
+}
+
+// POST /api/stories/:slug/audio/notify-ready
+export async function notifyAudioReadyController(req: Request, { params, auth }: RouteArgs<{ slug: string }>) {
+  const story = findBySlug(decodeURIComponent(params.slug));
+  if (!story) throw notFoundError("Truyện không tồn tại");
+
+  const input = validateData(audioReadyNotifySchema, await readJson(req));
+
+  await createNotification(
+    auth.user.id,
+    "audio_ready",
+    `Audio chương ${input.chapterNo} của "${story.title}" đã tạo xong, nghe ngay!`,
+    `/listen/${story.slug}?chapter=${input.chapterNo}`,
+  );
+
+  return sendJson({ ok: true });
 }

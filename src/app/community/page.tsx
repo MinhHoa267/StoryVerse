@@ -11,6 +11,8 @@
 // itself is created with that image URL and starts "pending" until an Admin
 // approves it in /admin/cong-close (feature #12's moderation requirement).
 import { useEffect, useRef, useState } from "react";
+import { FaHeart, FaRegHeart } from "react-icons/fa";
+import { FiFlag, FiMessageCircle, FiPaperclip } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { Spinner } from "../_components/Spinner";
@@ -239,7 +241,7 @@ export default function CommunityPage() {
               />
               <div className="composer__footer">
                 <button className="link" onClick={handlePickImage} disabled={uploading} style={{ fontSize: 13 }}>
-                  {uploading ? <Spinner /> : "📎 Ảnh đính kèm"} · Bài có ảnh sẽ chờ Admin duyệt
+                  {uploading ? <Spinner /> : <><FiPaperclip aria-hidden="true" /> Ảnh đính kèm</>} · Bài có ảnh sẽ chờ Admin duyệt
                 </button>
                 <button className="btn btn--primary btn--sm" onClick={submitPost} disabled={posting || !content.trim()}>
                   {posting ? <Spinner /> : "Đăng bài"}
@@ -277,12 +279,12 @@ export default function CommunityPage() {
                     )}
                     <div className="post-card__footer">
                       <button className="link" onClick={() => toggleLike(b.id)} disabled={likeBusy === b.id}>
-                        {likeBusy === b.id ? <Spinner /> : likedIds.has(b.id) ? "♥" : "♡"} {b.likeCount} Thích
+                        {likeBusy === b.id ? <Spinner /> : likedIds.has(b.id) ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />} {b.likeCount} Thích
                       </button>
                       <button className="link" onClick={() => toggleComments(b.id)}>
-                        💬 {b.commentCount} Bình luận
+                        <FiMessageCircle aria-hidden="true" /> {b.commentCount} Bình luận
                       </button>
-                      <span>⚑ Báo cáo</span>
+                      <span><FiFlag aria-hidden="true" /> Báo cáo</span>
                     </div>
 
                     {openComments[b.id] && (

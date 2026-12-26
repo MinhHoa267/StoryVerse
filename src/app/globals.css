@@ -29,6 +29,26 @@
   --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
+/* User-requested: tông màu tối cho toàn trang, bật/tắt bằng nút ở navbar (lưu
+   lựa chọn vào localStorage — xem setSiteTheme() cuối file này). Đặt attribute
+   data-theme="dark" lên <html> là đủ đổi toàn bộ biến bên dưới, vì mọi nơi
+   trong CSS này đều dùng var(--bg)/var(--surface)/... thay vì mã màu cứng —
+   ngoại lệ là những chỗ "color: #fff" là CHỮ TRẮNG trên nền màu cố định (nút
+   primary, badge, avatar...) nên không đổi theo theme, và trang Đọc truyện
+   (/read) vẫn giữ công tắc Sáng/Tối RIÊNG của nó (reader--light/reader--dark,
+   không liên quan tới theme toàn trang này) vì đó là tùy chọn đọc, không phải
+   giao diện chung. Sidebar admin cũng giữ nguyên nền tối cố định (--admin-bg)
+   vì nó vốn đã luôn tối theo thiết kế, không đổi theo theme này.
+*/
+html[data-theme="dark"] {
+  --bg: #15161c;
+  --surface: #1d1e26;
+  --border: #2b2c36;
+  --text: #e5e7eb;
+  --text-muted: #9ca3af;
+  --text-faint: #6b7280;
+}
+
 * { box-sizing: border-box; }
 html, body {
   margin: 0; padding: 0;
@@ -57,10 +77,10 @@ input, select, textarea { font-family: inherit; }
 .btn:active { transform: scale(0.98); }
 .btn--primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn--primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
-.btn--outline { background: #fff; border-color: var(--primary); color: var(--primary); }
+.btn--outline { background: var(--surface); border-color: var(--primary); color: var(--primary); }
 .btn--outline:hover { background: var(--primary-soft); }
 .btn--ghost { background: transparent; border-color: transparent; }
-.btn--danger-outline { background: #fff; border-color: var(--danger-text); color: var(--danger-text); }
+.btn--danger-outline { background: var(--surface); border-color: var(--danger-text); color: var(--danger-text); }
 .btn--sm { padding: 6px 12px; font-size: 13px; }
 .btn--block { width: 100%; }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -173,7 +193,7 @@ input, select, textarea { font-family: inherit; }
 .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
 .field input, .field select, .field textarea {
   width: 100%; padding: 10px 12px; border-radius: var(--radius-sm);
-  border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 14px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px;
 }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--primary-light); outline-offset: 1px; border-color: var(--primary); }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--danger-text); }
@@ -209,6 +229,8 @@ input, select, textarea { font-family: inherit; }
   border-radius: 999px; padding: 7px 14px; font-size: 13px; color: var(--text-faint); min-width: 180px;
 }
 .navbar__user { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.navbar__theme-toggle { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer; font-size: 16px; flex-shrink: 0; }
+.navbar__theme-toggle:hover { background: var(--primary-soft); color: var(--primary); }
 .navbar__bell { position: relative; font-size: 18px; color: var(--text-muted); cursor: pointer; background: none; border: none; padding: 4px; }
 .navbar__bell .dot { position: absolute; top: -4px; right: -6px; background: var(--danger-text); color: #fff; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 5px; }
 
@@ -268,10 +290,10 @@ input, select, textarea { font-family: inherit; }
 /* ===== Bộ lọc dạng thanh (trang danh sách truyện) ===== */
 .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .filter-bar input, .filter-bar select {
-  padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #fff; font-size: 13.5px;
+  padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-size: 13.5px;
 }
 .chip-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
-.chip-tab { padding: 7px 16px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); }
+.chip-tab { padding: 7px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); }
 .chip-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
 /* ===== Trang chi tiết truyện ===== */
@@ -285,7 +307,7 @@ input, select, textarea { font-family: inherit; }
 .detail-summary-title { font-weight: 700; margin-bottom: 6px; }
 .detail-summary { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
 .chapter-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-.chapter-row { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--border); background: #fff; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13.5px; }
+.chapter-row { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13.5px; }
 .chapter-row span.badge { flex-shrink: 0; }
 
 /* ===== Trang đọc truyện ===== */
@@ -330,7 +352,8 @@ input, select, textarea { font-family: inherit; }
 
 /* ===== Trang nghe truyện (audio player) ===== */
 .listen-layout { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: flex-start; }
-.player-card, .voice-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+.player-card, .voice-card, .chapter-list-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+.chapter-list-row:hover { background: var(--bg); }
 .player-head { display: flex; gap: 16px; margin-bottom: 18px; }
 .player-head .cover-chip { width: 90px; height: 110px; border-radius: var(--radius-sm); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; color: #fff; }
 .player-head h3 { margin: 0 0 4px; font-size: 16.5px; }
@@ -347,24 +370,24 @@ input, select, textarea { font-family: inherit; }
 
 /* ===== Cộng đồng ===== */
 .community-layout { display: grid; grid-template-columns: 1fr 300px; gap: 22px; align-items: flex-start; }
-.composer { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 18px; }
+.composer { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 18px; }
 .composer__row { display: flex; gap: 12px; }
 .composer__row input { flex: 1; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 14px; }
 .composer__footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 12.5px; color: var(--text-muted); }
-.post-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.post-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
 .post-card__head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .post-card__head strong { font-size: 14px; }
 .post-card__head span { font-size: 12px; color: var(--text-faint); }
 .post-card__body { font-size: 14px; line-height: 1.55; margin-bottom: 10px; }
 .post-card__footer { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-muted); }
-.side-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.side-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
 .side-card h4 { margin: 0 0 12px; font-size: 14px; }
 .my-post-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .my-post-row:last-of-type { border-bottom: none; }
 .side-card ol { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-muted); line-height: 1.7; }
 
 /* ===== Thư viện ===== */
-.history-row { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 10px; }
+.history-row { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 10px; }
 .history-row__left { display: flex; align-items: center; gap: 12px; }
 .history-row__cover { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 16px; flex-shrink: 0; }
 .history-row__title { font-weight: 700; font-size: 14px; }
@@ -374,11 +397,11 @@ input, select, textarea { font-family: inherit; }
 .account-cover { height: 140px; border-radius: var(--radius); background: linear-gradient(135deg, var(--primary-light), var(--primary)); margin-bottom: -44px; }
 .account-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 26px; padding: 0 8px; }
 .account-head__left { display: flex; align-items: flex-end; gap: 16px; }
-.account-head__avatar { width: 84px; height: 84px; border-radius: 50%; border: 4px solid #fff; background: var(--primary-light); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 28px; }
+.account-head__avatar { width: 84px; height: 84px; border-radius: 50%; border: 4px solid var(--surface); background: var(--primary-light); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 28px; }
 .account-head h2 { margin: 0 0 2px; font-size: 19px; }
 .account-head p { margin: 0; color: var(--text-muted); font-size: 13px; }
 .account-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; align-items: flex-start; }
-.panel { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
 .panel h3 { margin: 0 0 16px; font-size: 15px; }
 .radio-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 8px; }
 
@@ -396,27 +419,27 @@ input, select, textarea { font-family: inherit; }
 .admin-sidebar__link.active { background: var(--admin-bg-active); color: #fff; }
 .admin-sidebar__footer { margin-top: auto; padding: 14px 10px 0; font-size: 12.5px; color: var(--admin-text-dim); border-top: 1px solid var(--admin-border); }
 .admin-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.admin-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border-bottom: 1px solid var(--border); padding: 16px 26px; }
+.admin-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 26px; }
 .admin-topbar h1 { margin: 0; font-size: 19px; }
 .admin-topbar__right { display: flex; align-items: center; gap: 16px; }
 .admin-search { display: flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-size: 13px; color: var(--text-faint); min-width: 220px; }
 .admin-content { padding: 24px 26px; flex: 1; }
 
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 22px; }
-.stat-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
 .stat-card__label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
 .stat-card__value { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
 
-.data-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.data-table th { text-align: left; font-size: 12.5px; color: var(--text-muted); font-weight: 700; padding: 12px 16px; border-bottom: 1px solid var(--border); background: #fafafa; }
+.data-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.data-table th { text-align: left; font-size: 12.5px; color: var(--text-muted); font-weight: 700; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg); }
 .data-table td { padding: 12px 16px; font-size: 13.5px; border-bottom: 1px solid var(--border); }
 .data-table tr:last-child td { border-bottom: none; }
-.table-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .table-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .table-toolbar__filters { display: flex; gap: 10px; flex-wrap: wrap; flex: 1; }
 .table-toolbar input, .table-toolbar select { padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 13.5px; }
 .pagination { display: flex; justify-content: center; gap: 6px; margin-top: 18px; }
-.pagination button { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 13px; }
+.pagination button { width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; }
 .pagination button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
 
