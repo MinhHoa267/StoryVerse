@@ -123,16 +123,19 @@ export async function createStory(
   });
 }
 
-// Dùng ở trang Admin "Quản lý truyện" — thấy TẤT CẢ, kể cả truyện đã "Ẩn"
+// Dùng ở trang Admin "Quản lý truyện" — thấy TẤT CẢ, kể cả truyện đã "Ẩn".
+// Sắp theo "updated_at" (không phải "created_at"): user-requested — truyện
+// nào vừa được Admin Thêm/Sửa (kể cả chỉ sửa chương) phải nhảy lên ĐẦU danh
+// sách, chứ không chỉ cố định theo thời điểm tạo lần đầu.
 export async function listStories(tx?: Database): Promise<StoryRow[]> {
   const db = await pickConnection(tx);
-  return db.query<StoryRow>(`SELECT * FROM stories ORDER BY created_at DESC`);
+  return db.query<StoryRow>(`SELECT * FROM stories ORDER BY updated_at DESC`);
 }
 
 // Dùng ở API công khai (GET /api/stories) — chỉ truyện CHƯA bị Admin ẩn
 export async function listVisibleStories(tx?: Database): Promise<StoryRow[]> {
   const db = await pickConnection(tx);
-  return db.query<StoryRow>(`SELECT * FROM stories WHERE NOT is_hidden ORDER BY created_at DESC`);
+  return db.query<StoryRow>(`SELECT * FROM stories WHERE NOT is_hidden ORDER BY updated_at DESC`);
 }
 
 export async function countChaptersByStoryIds(storyIds: string[], tx?: Database): Promise<Record<string, number>> {
@@ -273,14 +276,45 @@ export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
   );
   const existingSlugs = new Set(existingRows.map((r) => r.slug));
   const pending = STORY_LIST.filter((m) => !existingSlugs.has(m.slug));
-  if (pending.length === 0) return; // Đã đồng bộ từ trước hết rồi
+
+  // Sửa lại mốc thời gian cho các truyện mẫu ĐÃ được đồng bộ từ một lượt chạy
+  // trước (trước khi có fix backdate bên dưới) — lúc đó chúng bị chèn với
+  // created_at/updated_at = now(), nên có thể đang đứng sai vị trí (trên cả
+  // truyện Admin tạo/sửa thật). Chỉ sửa truyện nào CHƯA từng được Admin sửa
+  // kể từ lúc đồng bộ (updated_at vẫn còn bằng created_at) để không bao giờ
+  // đụng vào mốc thời gian của một lần Sửa thật — tối đa STORY_LIST.length
+  // câu lệnh, không đáng kể về hiệu năng.
+  for (const slug of existingSlugs) {
+    const mockIndex = STORY_LIST.findIndex((m) => m.slug === slug);
+    if (mockIndex === -1) continue;
+    const backdatedAt = new Date(Date.UTC(2024, 0, 1) - mockIndex * 1000);
+    await db.query(
+      `UPDATE stories SET created_at = $1, updated_at = $1
+       WHERE slug = $2 AND updated_at = created_at AND created_at > $1`,
+      [backdatedAt, slug],
+    );
+  }
+
+  if (pending.length === 0) return; // Không còn truyện mẫu nào cần chèn mới
 
   for (const mock of pending) {
+    // Bug fix (báo bởi người dùng): mặc định "created_at/updated_at" của bảng
+    // là now() — nên lần đồng bộ nào cũng khiến TOÀN BỘ truyện mẫu trông như
+    // "vừa mới sửa/tạo", nhảy lên ĐẦU danh sách (sắp theo updated_at DESC) và
+    // đẩy truyện Admin tự tạo/sửa thật (vd "Đế Bá") xuống dưới dù nó mới hơn
+    // thật sự. Truyện mẫu vốn đã "có từ đầu" chứ không phải vừa tạo, nên gán
+    // cho nó 1 mốc thời gian CŨ cố định (lùi dần theo thứ tự khai báo trong
+    // STORY_LIST, để vẫn giữ đúng thứ tự tương đối giữa các truyện mẫu với
+    // nhau) — nhờ vậy bất kỳ hành động Thêm/Sửa truyện thật nào của Admin
+    // (luôn dùng now()) cũng chắc chắn mới hơn, lên đầu danh sách.
+    const mockIndex = STORY_LIST.indexOf(mock);
+    const backdatedAt = new Date(Date.UTC(2024, 0, 1) - mockIndex * 1000);
+
     await db.transaction(async (t) => {
       const storyId = randomUUID();
       const inserted = await t.query<{ id: string }>(
-        `INSERT INTO stories (id, slug, title, author, genres, status, short_description, description, cover_url, cover_color, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL)
+        `INSERT INTO stories (id, slug, title, author, genres, status, short_description, description, cover_url, cover_color, created_by, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,$11,$11)
          ON CONFLICT (slug) DO NOTHING
          RETURNING id`,
         [
@@ -294,6 +328,7 @@ export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
           mock.description,
           null, // cover_url: để trống -> StoryCover tự rơi về /covers/<slug>.png như trước giờ
           mock.coverColor,
+          backdatedAt,
         ],
       );
       // ON CONFLICT DO NOTHING -> không RETURNING gì nếu 1 lượt gọi song song
