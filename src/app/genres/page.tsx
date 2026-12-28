@@ -32,7 +32,6 @@ export default function GenresPage() {
     <div className="page">
       <SiteNavbar user={user!} active="genres" onLogout={logout} />
       <main className="container">
-        <h1 className="section-title">Thể loại</h1>
         <div className="story-grid">
           {genreList.map(([g, count]) => (
             <Link

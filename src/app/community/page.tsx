@@ -210,8 +210,6 @@ export default function CommunityPage() {
     <div className="page">
       <SiteNavbar user={user!} active="community" onLogout={logout} />
       <main className="container">
-        <h1 className="section-title">Cộng đồng</h1>
-
         <div className="community-layout">
           <div>
             <div className="composer">

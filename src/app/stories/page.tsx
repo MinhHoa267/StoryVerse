@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { FaStar } from "react-icons/fa";
 import { useRequireAuth } from "@/lib/clientAuth";
+import MarqueeTitle from "../_components/MarqueeTitle";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { StoryCover } from "../_components/StoryCover";
 import { STORY_LIST } from "@/lib/mockStories";
@@ -54,8 +55,6 @@ function StoriesPage() {
     <div className="page">
       <SiteNavbar user={user!} active="stories" onLogout={logout} />
       <main className="container">
-        <h1 className="section-title">Danh sách truyện</h1>
-
         <div className="filter-bar">
           <input
             placeholder="🔍 Tìm theo tên truyện, tác giả…"
@@ -96,7 +95,9 @@ function StoriesPage() {
                 {story.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
               </StoryCover>
               <div className="story-card__body">
-                <h3 className="story-card__title">{story.title}</h3>
+                <h3 className="story-card__title">
+                  <MarqueeTitle text={story.title} />
+                </h3>
                 <p className="story-card__author">
                   {story.author} · {story.genres.join(", ")}
                 </p>

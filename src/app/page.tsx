@@ -6,6 +6,7 @@ import { FaStar } from "react-icons/fa";
 import { FiChevronRight, FiHeadphones, FiTool, FiZap } from "react-icons/fi";
 import { TOKEN_STORAGE_KEY, useUser } from "@/lib/clientAuth";
 import AuthShowcase from "./_components/AuthShowcase";
+import MarqueeTitle from "./_components/MarqueeTitle";
 import { SiteNavbar } from "./_components/SiteNavbar";
 import { StoryCover } from "./_components/StoryCover";
 import { STORY_LIST } from "@/lib/mockStories";
@@ -193,7 +194,9 @@ function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
                 {story.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
               </StoryCover>
               <div className="story-card__body">
-                <h3 className="story-card__title">{story.title}</h3>
+                <h3 className="story-card__title">
+                  <MarqueeTitle text={story.title} />
+                </h3>
                 <p className="story-card__author">
                   {story.author} · {story.genres[0]}
                 </p>
