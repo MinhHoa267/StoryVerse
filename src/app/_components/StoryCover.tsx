@@ -10,6 +10,11 @@ export function StoryCover({
   slug,
   title,
   coverColor,
+  // Truyện do Admin thêm (bảng "stories" thật) có ảnh bìa do người dùng tự tải
+  // lên (/uploads/stories/...), khác với đường dẫn /covers/<slug>.png của
+  // truyện mẫu tĩnh — truyền coverUrl vào đây để ưu tiên dùng ảnh đó thay vì
+  // suy ra từ slug.
+  coverUrl,
   className,
   style,
   children,
@@ -17,6 +22,7 @@ export function StoryCover({
   slug: string;
   title: string;
   coverColor: string;
+  coverUrl?: string;
   className?: string;
   style?: React.CSSProperties;
   children?: React.ReactNode; // ví dụ badge "Nghe AI" chồng lên góc ảnh bìa
@@ -36,7 +42,7 @@ export function StoryCover({
     <div className={className} style={{ padding: 0, overflow: "hidden", ...style }}>
       {children}
       <img
-        src={getCoverImageUrl(slug)}
+        src={coverUrl || getCoverImageUrl(slug)}
         alt={`Ảnh bìa truyện ${title}`}
         onError={() => setFailed(true)}
         style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}

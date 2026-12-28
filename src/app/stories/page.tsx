@@ -9,7 +9,7 @@ import { useRequireAuth } from "@/lib/clientAuth";
 import MarqueeTitle from "../_components/MarqueeTitle";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { StoryCover } from "../_components/StoryCover";
-import { STORY_LIST } from "@/lib/mockStories";
+import { useAllStories } from "../_components/useAllStories";
 
 const SORT_OPTIONS = ["Mới nhất", "Phổ biến", "Đánh giá"] as const;
 
@@ -28,15 +28,16 @@ function StoriesPage() {
   const [keyword, setKeyword] = useState("");
   const [genres, setGenres] = useState(searchParams.get("genres") ?? "Tất cả");
   const [sortBy, setSortBy] = useState<(typeof SORT_OPTIONS)[number]>("Mới nhất");
+  const { stories } = useAllStories(); // Truyện mẫu + truyện thật Admin vừa thêm
 
   const genreOptions = useMemo(() => {
     const s = new Set<string>();
-    STORY_LIST.forEach((t) => t.genres.forEach((g) => s.add(g)));
+    stories.forEach((t) => t.genres.forEach((g) => s.add(g)));
     return ["Tất cả", ...Array.from(s)];
-  }, []);
+  }, [stories]);
 
   const filtered = useMemo(() => {
-    let result = STORY_LIST.filter((t) => {
+    let result = stories.filter((t) => {
       const matchesKeyword =
         !keyword.trim() ||
         t.title.toLowerCase().includes(keyword.toLowerCase()) ||
@@ -47,7 +48,7 @@ function StoriesPage() {
     if (sortBy === "Phổ biến") result = [...result].sort((a, b) => parseFloat(b.views) - parseFloat(a.views));
     if (sortBy === "Đánh giá") result = [...result].sort((a, b) => b.rating - a.rating);
     return result;
-  }, [keyword, genres, sortBy]);
+  }, [stories, keyword, genres, sortBy]);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
@@ -84,14 +85,14 @@ function StoriesPage() {
             </button>
           ))}
           <span style={{ marginLeft: "auto", alignSelf: "center", fontSize: 13, color: "var(--text-muted)" }}>
-            Hiển thị {filtered.length} / {STORY_LIST.length} truyện
+            Hiển thị {filtered.length} / {stories.length} truyện
           </span>
         </div>
 
         <div className="story-grid">
           {filtered.map((story) => (
             <article className="story-card" key={story.slug}>
-              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} className="story-card__cover">
+              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} coverUrl={story.coverUrl} className="story-card__cover">
                 {story.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
               </StoryCover>
               <div className="story-card__body">

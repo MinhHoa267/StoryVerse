@@ -13,7 +13,7 @@ import MarqueeTitle from "../_components/MarqueeTitle";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { Spinner } from "../_components/Spinner";
 import { StoryCover } from "../_components/StoryCover";
-import { STORY_LIST, findBySlug } from "@/lib/mockStories";
+import { useAllStories } from "../_components/useAllStories";
 
 function authHeaders(): HeadersInit {
   const token = getToken();
@@ -44,6 +44,8 @@ function formatRelativeTime(iso: string): string {
 
 export default function LibraryPage() {
   const { loading, user, logout, ready } = useRequireAuth();
+  const { stories } = useAllStories(); // Truyện mẫu + truyện thật Admin vừa thêm
+  const findInAll = (slug: string) => stories.find((s) => s.slug === slug);
   const [tab, setTab] = useState<"favorites" | "history">("favorites");
 
   const [favorites, setFavorites] = useState<FavoriteItem[] | null>(null);
@@ -103,7 +105,7 @@ export default function LibraryPage() {
   };
 
   const favoriteStories = (favorites ?? [])
-    .map((f) => findBySlug(f.storySlug))
+    .map((f) => findInAll(f.storySlug))
     .filter((t): t is NonNullable<typeof t> => !!t);
 
   return (
@@ -132,7 +134,7 @@ export default function LibraryPage() {
               {favoriteStories.map((t) => (
                 <div key={t.slug} className="story-card">
                   <Link href={`/stories/${t.slug}`} style={{ textDecoration: "none", color: "inherit" }}>
-                    <StoryCover slug={t.slug} title={t.title} coverColor={t.coverColor} className="story-card__cover">
+                    <StoryCover slug={t.slug} title={t.title} coverColor={t.coverColor} coverUrl={t.coverUrl} className="story-card__cover">
                       {t.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
                     </StoryCover>
                     <div className="story-card__body">
@@ -175,13 +177,13 @@ export default function LibraryPage() {
             {history === null && <p style={{ color: "var(--text-muted)" }}>Đang tải…</p>}
             {history?.length === 0 && <p style={{ color: "var(--text-muted)" }}>Chưa có lịch sử đọc/nghe nào.</p>}
             {(history ?? []).map((h) => {
-              const t = STORY_LIST.find((x) => x.slug === h.storySlug);
+              const t = findInAll(h.storySlug);
               if (!t) return null;
               const key = `history:${h.storySlug}:${h.kind}`;
               return (
                 <div className="history-row" key={key}>
                   <div className="history-row__left">
-                    <StoryCover slug={t.slug} title={t.title} coverColor={t.coverColor} className="history-row__cover" />
+                    <StoryCover slug={t.slug} title={t.title} coverColor={t.coverColor} coverUrl={t.coverUrl} className="history-row__cover" />
                     <div>
                       <div className="history-row__title">{t.title}</div>
                       <div className="history-row__meta">

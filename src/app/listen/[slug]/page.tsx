@@ -28,6 +28,7 @@ import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
 import { StoryCover } from "../../_components/StoryCover";
 import { findBySlug, type Story } from "@/lib/mockStories";
+// (type Story cũng dùng để gõ kiểu cho truyện thật fetch từ /api/stories/:slug bên dưới)
 
 const AUDIO_SERVICE_URL = process.env.NEXT_PUBLIC_AUDIO_SERVICE_URL ?? "http://localhost:3001";
 
@@ -121,9 +122,36 @@ export default function ListenPage() {
   const router = useRouter();
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
-  const story = findBySlug(params.slug);
+  const staticStory = findBySlug(params.slug);
+  // Không thấy trong truyện mẫu tĩnh -> thử tìm trong truyện THẬT do Admin
+  // thêm (bảng "stories", GET /api/stories/:slug — public).
+  const [dbStory, setDbStory] = useState<Story | null>(null);
+  const [dbStoryChecked, setDbStoryChecked] = useState(false);
+  const story = staticStory ?? dbStory ?? undefined;
   const hasChapterParam = searchParams.has("chapter");
   const chapterCount = Number(searchParams.get("chapter") ?? "1") || 1;
+
+  useEffect(() => {
+    if (staticStory) {
+      setDbStoryChecked(true);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/stories/${params.slug}`);
+        if (res.ok && !cancelled) {
+          const data: { story: Story } = await res.json();
+          setDbStory(data.story);
+        }
+      } finally {
+        if (!cancelled) setDbStoryChecked(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params.slug, staticStory]);
 
   // Lazy initializer: đọc localStorage ngay lần render đầu (client-only) thay vì
   // luôn bắt đầu từ mặc định rồi mới "giật" lại khi hiệu ứng khôi phục chạy —
@@ -449,7 +477,7 @@ export default function ListenPage() {
     }
   }, [story, isAdmin, isPlaying, currentTime, duration, chapterCount, selectedVoice]);
 
-  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready || !dbStoryChecked) return <div className="loading-screen">Đang tải…</div>;
   if (!story) return notFound();
 
   const currentVoiceInfo = voiceStatus[selectedVoice] ?? { status: "not_created" as VoiceStatus };
@@ -554,7 +582,7 @@ export default function ListenPage() {
         <div className="listen-layout">
           <div className="player-card">
             <div className="player-head">
-              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} className="cover-chip" />
+              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} coverUrl={story.coverUrl} className="cover-chip" />
               <div>
                 <h3>{story.title}</h3>
                 <p>Chương {chapterCount} {story.chapters?.[chapterCount - 1]?.title ? `: ${story.chapters[chapterCount - 1].title}` : ""}</p>

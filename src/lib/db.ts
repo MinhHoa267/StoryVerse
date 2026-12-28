@@ -196,6 +196,37 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications (user_id, created_at DESC);
+
+-- Truyện do Admin thêm qua trang "Quản lý truyện" (khác với truyện mẫu tĩnh
+-- trong src/lib/mockStories.ts). Có bảng thật từ đây để Admin có thể thêm
+-- truyện mới (kèm ảnh bìa + nhiều chương) và dữ liệu được lưu lại lâu dài.
+CREATE TABLE IF NOT EXISTS stories (
+  id                UUID PRIMARY KEY,
+  slug              TEXT NOT NULL,
+  title             TEXT NOT NULL,
+  author            TEXT NOT NULL,
+  genres            TEXT[] NOT NULL DEFAULT '{}',          -- Danh sách thể loại
+  status            TEXT NOT NULL DEFAULT 'Đang ra' CHECK (status IN ('Đang ra','Hoàn thành','Tạm ngưng')),
+  short_description TEXT NOT NULL DEFAULT '',
+  description       TEXT NOT NULL DEFAULT '',
+  cover_url         TEXT,                                   -- URL ảnh bìa (null = dùng màu nền giả lập)
+  cover_color       TEXT NOT NULL DEFAULT '#a5b4fc',         -- Màu nền dự phòng khi chưa có ảnh bìa
+  created_by        UUID REFERENCES users(id) ON DELETE SET NULL, -- Admin nào đã thêm truyện này
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_stories_slug ON stories (slug);
+
+-- Các chương của 1 truyện trong bảng "stories" ở trên (sắp theo chapter_no)
+CREATE TABLE IF NOT EXISTS story_chapters (
+  id          UUID PRIMARY KEY,
+  story_id    UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  chapter_no  INTEGER NOT NULL,       -- Thứ tự chương: 1, 2, 3...
+  title       TEXT NOT NULL,
+  content     TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_story_chapters_story_no ON story_chapters (story_id, chapter_no);
 `;
 
 // ----- Cài đặt cho Postgres thật (thư viện pg) -----

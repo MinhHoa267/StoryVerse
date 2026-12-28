@@ -12,6 +12,9 @@ export interface Story {
   shortDescription: string;
   description: string;
   coverColor: string; // màu nền ảnh bìa giả lập
+  // Chỉ có ở truyện do Admin thêm (bảng "stories" thật, xem src/controllers/storyController.ts):
+  // ảnh bìa người dùng tự tải lên, đường dẫn /uploads/stories/... — ưu tiên hơn coverColor khi có.
+  coverUrl?: string;
   rating: number;
   ratingCount: number;
   views: string;

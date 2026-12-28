@@ -1,0 +1,123 @@
+// Controller layer for Admin's "Thêm truyện" (add story) feature + public read
+// access to those real (DB-backed) stories — khác với truyện mẫu tĩnh trong
+// src/lib/mockStories.ts.
+import { randomUUID } from "node:crypto";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { sendJson, readJson } from "@/lib/http";
+import { badRequestError, notFoundError } from "@/lib/errors";
+import { validateData, createStorySchema } from "@/lib/validation";
+import * as stories from "@/lib/repositories/stories";
+import type { RouteArgs } from "@/lib/guard";
+import type { Story } from "@/lib/mockStories";
+
+const ALLOWED_IMAGE_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+// POST /api/admin/stories/upload-cover (multipart/form-data, field "file") — admin only
+export async function uploadStoryCoverController(req: Request) {
+  const form = await req.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) throw badRequestError("MISSING_FILE", "Chưa chọn ảnh bìa để tải lên");
+
+  const ext = ALLOWED_IMAGE_TYPES[file.type];
+  if (!ext) throw badRequestError("UNSUPPORTED_TYPE", "Chỉ chấp nhận ảnh PNG, JPEG, WEBP hoặc GIF");
+  if (file.size > MAX_IMAGE_SIZE_BYTES) throw badRequestError("FILE_TOO_LARGE", "Ảnh phải nhỏ hơn hoặc bằng 5MB");
+
+  const fileName = `${randomUUID()}.${ext}`;
+  const dir = path.join(process.cwd(), "public", "uploads", "stories");
+  await fs.mkdir(dir, { recursive: true });
+  const bytes = Buffer.from(await file.arrayBuffer());
+  await fs.writeFile(path.join(dir, fileName), bytes);
+
+  return sendJson({ imageUrl: `/uploads/stories/${fileName}` }, 201);
+}
+
+// POST /api/admin/stories — admin only. Body: { title, author, genres[], status,
+// shortDescription, description, coverUrl?, chapters: [{ title, content }, ...] }
+export async function createStoryController(req: Request, { auth }: RouteArgs) {
+  const body = validateData(createStorySchema, await readJson(req));
+  const { story, chapters } = await stories.createStory(
+    {
+      title: body.title,
+      author: body.author,
+      genres: body.genres,
+      status: body.status,
+      shortDescription: body.shortDescription,
+      description: body.description,
+      coverUrl: body.coverUrl ?? null,
+      createdBy: auth.user.id,
+    },
+    body.chapters,
+  );
+  return sendJson(
+    {
+      slug: story.slug,
+      title: story.title,
+      chapterCount: chapters.length,
+    },
+    201,
+  );
+}
+
+function toStoryShape(row: stories.StoryRow, chapterCount: number): Story {
+  return {
+    slug: row.slug,
+    title: row.title,
+    author: row.author,
+    genres: row.genres,
+    status: row.status,
+    shortDescription: row.short_description,
+    description: row.description,
+    coverColor: row.cover_color,
+    coverUrl: row.cover_url ?? undefined,
+    rating: 0,
+    ratingCount: 0,
+    views: "0",
+    chapterCount,
+  };
+}
+
+// GET /api/admin/stories — admin only: list of real (DB) stories for the admin table
+export async function adminListStoriesController() {
+  const rows = await stories.listStories();
+  const counts = await stories.countChaptersByStoryIds(rows.map((r) => r.id));
+  return sendJson({
+    items: rows.map((r) => ({ ...toStoryShape(r, counts[r.id] ?? 0), id: r.id })),
+  });
+}
+
+// DELETE /api/admin/stories/[id] — admin only
+export async function deleteStoryController(_req: Request, { params }: RouteArgs<{ id: string }>) {
+  const story = await stories.findStoryById(params.id);
+  if (!story) throw notFoundError("Không tìm thấy truyện");
+  await stories.deleteStory(story.id);
+  return sendJson({ ok: true });
+}
+
+// GET /api/stories — public: list of real (DB) stories, merged client-side with
+// the static mock list so newly-added stories show up on every public page.
+export async function listPublicStoriesController() {
+  const rows = await stories.listStories();
+  const counts = await stories.countChaptersByStoryIds(rows.map((r) => r.id));
+  return sendJson({ items: rows.map((r) => toStoryShape(r, counts[r.id] ?? 0)) });
+}
+
+// GET /api/stories/[slug] — public: a single real (DB) story WITH its chapters'
+// content, used as a fallback when the slug isn't found in the static mock list.
+export async function getPublicStoryController(slug: string) {
+  const row = await stories.findStoryBySlug(slug);
+  if (!row) throw notFoundError("Không tìm thấy truyện");
+  const chapterRows = await stories.listChaptersByStoryId(row.id);
+  const story: Story = {
+    ...toStoryShape(row, chapterRows.length),
+    firstChapterContent: chapterRows[0]?.content,
+    chapters: chapterRows.map((c) => ({ title: c.title, content: c.content })),
+  };
+  return sendJson({ story });
+}

@@ -90,6 +90,25 @@ export const commentSchema = z.object({
   rating: z.number().int().min(1).max(5).optional(),
 });
 
+// Admin "Thêm truyện" form: 1 truyện mới kèm (ít nhất) 1 chương. Chương là
+// mảng động (admin có thể bấm "+ Thêm chương" để mở rộng tuỳ ý trên form).
+export const chapterInputSchema = z.object({
+  title: z.string().trim().min(1, "Tên chương không được để trống").max(200, "Tên chương quá dài"),
+  content: z.string().trim().min(1, "Nội dung chương không được để trống").max(200000, "Nội dung chương quá dài"),
+});
+
+export const createStorySchema = z.object({
+  title: z.string().trim().min(1, "Tên truyện không được để trống").max(200, "Tên truyện quá dài"),
+  author: z.string().trim().min(1, "Tên tác giả không được để trống").max(120, "Tên tác giả quá dài"),
+  // Thể loại: gửi lên dạng chuỗi "A, B, C" từ form, tách ra thành mảng ở controller
+  genres: z.array(z.string().trim().min(1)).max(10, "Tối đa 10 thể loại").default([]),
+  status: z.enum(["Đang ra", "Hoàn thành", "Tạm ngưng"]).default("Đang ra"),
+  shortDescription: z.string().trim().max(400, "Mô tả ngắn quá dài").default(""),
+  description: z.string().trim().max(5000, "Mô tả quá dài").default(""),
+  coverUrl: z.string().trim().max(500).optional(),
+  chapters: z.array(chapterInputSchema).min(1, "Phải có ít nhất 1 chương").max(500, "Quá nhiều chương"),
+});
+
 // Creating a community post (feature #12)
 export const createPostSchema = z.object({
   content: z.string().trim().min(1, "Bài viết không được để trống").max(5000, "Bài viết quá dài"),

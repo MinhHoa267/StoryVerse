@@ -12,7 +12,7 @@ import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
 import { StoryCover } from "../../_components/StoryCover";
-import { findBySlug } from "@/lib/mockStories";
+import { findBySlug, type Story } from "@/lib/mockStories";
 
 interface StoryComment {
   id: string;
@@ -35,7 +35,34 @@ function authHeaders(): HeadersInit {
 export default function StoryDetailPage() {
   const { loading, user, logout, ready } = useRequireAuth();
   const params = useParams<{ slug: string }>();
-  const story = findBySlug(params.slug);
+  const staticStory = findBySlug(params.slug);
+  // Không thấy trong truyện mẫu tĩnh -> thử tìm trong truyện THẬT do Admin
+  // thêm (bảng "stories", GET /api/stories/:slug — public).
+  const [dbStory, setDbStory] = useState<Story | null>(null);
+  const [dbStoryChecked, setDbStoryChecked] = useState(false);
+  const story = staticStory ?? dbStory ?? undefined;
+
+  useEffect(() => {
+    if (staticStory) {
+      setDbStoryChecked(true);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/stories/${params.slug}`);
+        if (res.ok && !cancelled) {
+          const data: { story: Story } = await res.json();
+          setDbStory(data.story);
+        }
+      } finally {
+        if (!cancelled) setDbStoryChecked(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params.slug, staticStory]);
 
   // Feature #4: lượt thích công khai + bình luận (kèm sao đánh giá)
   const [likeCount, setLikeCount] = useState(0);
@@ -95,7 +122,7 @@ export default function StoryDetailPage() {
     };
   }, [story, ready]);
 
-  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready || !dbStoryChecked) return <div className="loading-screen">Đang tải…</div>;
   if (!story) return notFound();
 
   // Gộp "Yêu thích" + "Thích": bấm 1 nút này vừa lưu/bỏ thư viện vừa
@@ -189,7 +216,7 @@ export default function StoryDetailPage() {
       <SiteNavbar user={user!} active="stories" onLogout={logout} />
       <main className="container">
         <div className="detail-head">
-          <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} className="detail-cover" />
+          <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} coverUrl={story.coverUrl} className="detail-cover" />
           <div className="detail-info">
             <h1>{story.title}</h1>
             <p className="meta">

@@ -1,11 +1,15 @@
 "use client";
 
-// Quản lý truyện — giao diện tĩnh theo thiết kế Figma (chưa có API /api/admin/stories thật).
-import { useState } from "react";
-import { useRequireAuth } from "@/lib/clientAuth";
+// Quản lý truyện — bảng gồm truyện mẫu tĩnh (STORY_LIST) GHÉP với truyện thật
+// do Admin tự thêm qua "+ Thêm truyện" (bảng "stories" trong Postgres, xem
+// src/controllers/storyController.ts). Chỉ truyện thật (có `id`) mới xóa được
+// qua API — truyện mẫu chỉ để demo giao diện, chưa có API xóa tương ứng.
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../_components/AdminShell";
 import { StoryCover } from "../../_components/StoryCover";
-import { STORY_LIST } from "@/lib/mockStories";
+import { STORY_LIST, type Story } from "@/lib/mockStories";
 
 const STATUS_BADGE: Record<string, "primary" | "success" | "warning"> = {
   "Đang ra": "primary",
@@ -13,12 +17,57 @@ const STATUS_BADGE: Record<string, "primary" | "success" | "warning"> = {
   "Tạm ngưng": "warning",
 };
 
+function authHeaders(): HeadersInit {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+type AdminStoryRow = Story & { id?: string };
+
 export default function AdminStoriesPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
   const [q, setQ] = useState("");
+  const [dbStories, setDbStories] = useState<AdminStoryRow[]>([]);
+  const [loadingStories, setLoadingStories] = useState(true);
+  const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+
+  const loadStories = async () => {
+    setLoadingStories(true);
+    try {
+      const res = await fetch("/api/admin/stories", { headers: authHeaders() });
+      if (res.ok) {
+        const data: { items: AdminStoryRow[] } = await res.json();
+        setDbStories(data.items);
+      }
+    } catch {
+      // Best-effort — vẫn hiển thị truyện mẫu nếu không tải được truyện thật
+    } finally {
+      setLoadingStories(false);
+    }
+  };
+
+  useEffect(() => {
+    if (ready) loadStories();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
-  const items = STORY_LIST.filter((t) => t.title.toLowerCase().includes(q.toLowerCase()));
+
+  const items: AdminStoryRow[] = [...dbStories, ...STORY_LIST].filter((t) =>
+    t.title.toLowerCase().includes(q.toLowerCase()),
+  );
+
+  const handleDelete = async (row: AdminStoryRow) => {
+    if (!row.id) return; // Truyện mẫu tĩnh — chưa có API xóa
+    if (!confirm(`Xóa truyện "${row.title}"? Hành động này không thể hoàn tác.`)) return;
+    setDeletingSlug(row.slug);
+    try {
+      const res = await fetch(`/api/admin/stories/${row.id}`, { method: "DELETE", headers: authHeaders() });
+      if (res.ok) setDbStories((prev) => prev.filter((s) => s.id !== row.id));
+    } finally {
+      setDeletingSlug(null);
+    }
+  };
 
   return (
     <AdminShell active="stories" title="Quản lý truyện" user={user!} onLogout={logout}>
@@ -28,8 +77,10 @@ export default function AdminStoriesPage() {
           <select><option>Thể loại: Tất cả</option></select>
           <select><option>Trạng thái: Tất cả</option></select>
         </div>
-        <button className="btn btn--primary">+ Thêm truyện</button>
+        <Link href="/admin/stories/new" className="btn btn--primary">+ Thêm truyện</Link>
       </div>
+
+      {loadingStories && <p style={{ color: "var(--text-muted, #777)" }}>Đang tải danh sách truyện…</p>}
 
       <div className="table-card">
         <table className="data-table">
@@ -44,6 +95,7 @@ export default function AdminStoriesPage() {
                     slug={t.slug}
                     title={t.title}
                     coverColor={t.coverColor}
+                    coverUrl={t.coverUrl}
                     style={{ width: 32, height: 32, borderRadius: 8, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}
                   />
                 </td>
@@ -55,7 +107,15 @@ export default function AdminStoriesPage() {
                 <td>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Sửa</button>
                   <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Ẩn</button>
-                  <button className="link" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--danger-text)" }}>Xóa</button>
+                  <button
+                    className="link"
+                    style={{ background: "none", border: "none", cursor: t.id ? "pointer" : "not-allowed", color: "var(--danger-text)", opacity: t.id ? 1 : 0.4 }}
+                    disabled={!t.id || deletingSlug === t.slug}
+                    title={t.id ? "Xóa truyện này" : "Truyện mẫu demo — chưa hỗ trợ xóa"}
+                    onClick={() => handleDelete(t)}
+                  >
+                    {deletingSlug === t.slug ? "Đang xóa…" : "Xóa"}
+                  </button>
                 </td>
               </tr>
             ))}

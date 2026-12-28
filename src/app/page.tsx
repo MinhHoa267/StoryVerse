@@ -9,7 +9,7 @@ import AuthShowcase from "./_components/AuthShowcase";
 import MarqueeTitle from "./_components/MarqueeTitle";
 import { SiteNavbar } from "./_components/SiteNavbar";
 import { StoryCover } from "./_components/StoryCover";
-import { STORY_LIST } from "@/lib/mockStories";
+import { useAllStories } from "./_components/useAllStories";
 
 export default function HomePage() {
   const { loading, user, setUser, logout } = useUser();
@@ -147,8 +147,9 @@ function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
 
 // ===================== Màn hình Home (hiển thị sau khi đăng nhập) =====================
 function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
-  const recentlyUpdated = STORY_LIST.slice(0, 5);
-  const coverChips = STORY_LIST.slice(0, 3);
+  const { stories } = useAllStories(); // Truyện mẫu + truyện thật Admin vừa thêm
+  const recentlyUpdated = stories.slice(0, 5);
+  const coverChips = stories.slice(0, 3);
 
   return (
     <div className="page">
@@ -165,7 +166,7 @@ function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
           </div>
           <div className="hero-banner__covers">
             {coverChips.map((t) => (
-              <StoryCover key={t.slug} slug={t.slug} title={t.title} coverColor={t.coverColor} className="cover-chip" />
+              <StoryCover key={t.slug} slug={t.slug} title={t.title} coverColor={t.coverColor} coverUrl={t.coverUrl} className="cover-chip" />
             ))}
           </div>
         </section>
@@ -190,7 +191,7 @@ function HomeScreen({ user, onLogout }: { user: any; onLogout: () => void }) {
         <div className="story-grid">
           {recentlyUpdated.map((story) => (
             <article className="story-card" key={story.slug}>
-              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} className="story-card__cover">
+              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} coverUrl={story.coverUrl} className="story-card__cover">
                 {story.firstChapterContent && <span className="badge badge--primary story-card__ai-tag">Nghe AI</span>}
               </StoryCover>
               <div className="story-card__body">

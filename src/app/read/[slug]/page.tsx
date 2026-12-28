@@ -6,7 +6,7 @@ import { notFound, useParams, useRouter, useSearchParams } from "next/navigation
 import { Suspense, useEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiType } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
-import { findBySlug } from "@/lib/mockStories";
+import { findBySlug, type Story } from "@/lib/mockStories";
 
 function authHeaders(): HeadersInit {
   const token = getToken();
@@ -66,11 +66,38 @@ function ReadPage() {
   const router = useRouter();
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
-  const story = findBySlug(params.slug);
+  const staticStory = findBySlug(params.slug);
+  // Không thấy trong truyện mẫu tĩnh -> thử tìm trong truyện THẬT do Admin
+  // thêm (bảng "stories", GET /api/stories/:slug — public).
+  const [dbStory, setDbStory] = useState<Story | null>(null);
+  const [dbStoryChecked, setDbStoryChecked] = useState(false);
+  const story = staticStory ?? dbStory ?? undefined;
   const hasChapterParam = searchParams.has("chapter");
   const chapterCount = Number(searchParams.get("chapter") ?? 1);
   // Feature #3: avoid redirecting to saved progress more than once per visit
   const triedRestoreRef = useRef(false);
+
+  useEffect(() => {
+    if (staticStory) {
+      setDbStoryChecked(true);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/stories/${params.slug}`);
+        if (res.ok && !cancelled) {
+          const data: { story: Story } = await res.json();
+          setDbStory(data.story);
+        }
+      } finally {
+        if (!cancelled) setDbStoryChecked(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params.slug, staticStory]);
 
   // Lazy initializer: read saved prefs once on first render (client-only), instead
   // of always starting at the hardcoded defaults and flashing them before reload.
@@ -119,7 +146,7 @@ function ReadPage() {
     saveProgress();
   }, [story, ready, chapterCount, hasChapterParam, router]);
 
-  if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
+  if (loading || !ready || !dbStoryChecked) return <div className="loading-screen">Đang tải…</div>;
   if (!story) return notFound();
 
   // Ưu tiên nội dung chương thật (chapters) nếu truyện có.
