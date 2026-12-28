@@ -150,13 +150,28 @@ export default function ListenPage() {
   const secondHalfTriggeredRef = useRef<Set<number>>(new Set());
   // Feature #3: avoid redirecting to saved progress more than once
   const triedRestoreRef = useRef(false);
+  // Luôn đọc được selectedVoice MỚI NHẤT bên trong các callback bất đồng bộ
+  // (markChaptersQueued được gọi từ .then() của 1 fetch đã bắt đầu ở render
+  // trước đó — nếu đọc thẳng biến selectedVoice sẽ bị "stale closure").
+  const selectedVoiceRef = useRef(selectedVoice);
+  useEffect(() => {
+    selectedVoiceRef.current = selectedVoice;
+  }, [selectedVoice]);
 
   // Danh sách chương (tự load thêm) + trạng thái audio của từng chương theo
   // giọng đang chọn, dùng để hiện icon loading/đếm ngược và bắn thông báo khi
   // 1 chương vừa tạo audio ngầm xong.
   const [visibleChapterCount, setVisibleChapterCount] = useState(CHAPTER_PAGE_SIZE);
   const [chapterStatus, setChapterStatus] = useState<Record<number, VoiceStatus>>({});
-  const chapterGenStartRef = useRef<Record<number, number>>({}); // chapterNo -> Date.now() khi thấy "generating"
+  // Bug fix (user-reported "không có hiệu ứng loading khi tạo ngầm"): khoá dưới
+  // đây TRƯỚC ĐÂY chỉ là chapterNo (không phân biệt giọng nào) — nên khi admin
+  // tạo audio ngầm cho 1 giọng KHÁC với giọng đang chọn ở panel bên trái, panel
+  // danh sách chương (vốn chỉ hiển thị trạng thái của giọng ĐANG CHỌN) sẽ bị
+  // đánh dấu "đang tạo ngầm" nhầm sang giọng không liên quan, rồi ngay lượt
+  // poll kế tiếp lại bị ghi đè thành "Sẵn sàng"/"Chưa tạo" theo đúng trạng thái
+  // thật của giọng đang chọn — tạo cảm giác hiệu ứng "đang tạo" không hề xuất
+  // hiện. Khoá theo `${voiceId}:${chapterNo}` để tách biệt hẳn theo từng giọng.
+  const chapterGenStartRef = useRef<Record<string, number>>({}); // `${voiceId}:${chapterNo}` -> Date.now() khi thấy "generating"
   const notifiedRef = useRef<Set<string>>(new Set()); // `${chapterNo}:${voiceId}` đã báo chuông rồi, tránh báo trùng
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   // /audio/check chỉ phân biệt được "đã có" (200) hay "chưa có" (404) — service
@@ -164,27 +179,33 @@ export default function ListenPage() {
   // ngầm" khi CHÍNH trang này vừa gửi yêu cầu pregenerate cho nó (ghi lại ở đây
   // từ phản hồi {queued, chapters} của pregenerateAudioController); nếu không,
   // "chưa có audio" đơn thuần hiển thị là "Chưa tạo", không có icon loading.
-  const queuedChaptersRef = useRef<Set<number>>(new Set());
+  const queuedChaptersRef = useRef<Set<string>>(new Set()); // `${voiceId}:${chapterNo}`
   // Tăng mỗi giây (chỉ khi có chương đang "generating") để ép re-render, nhờ đó
   // số giây ước lượng còn lại hiển thị giảm dần dù nó được TÍNH từ timestamp
   // chứ không lưu trực tiếp trong state (tránh lệch giờ khi tab bị throttle).
   const [, forceTick] = useState(0);
 
-  // Ghi nhận các chương vừa được xếp hàng tạo audio ngầm (phản hồi từ
-  // pregenerateAudioController) và cập nhật UI ngay (icon loading hiện liền,
-  // không phải chờ tới lần poll 5s kế tiếp).
-  const markChaptersQueued = (chapterNos: number[]) => {
+  // Ghi nhận các chương vừa được xếp hàng tạo audio ngầm CHO 1 GIỌNG CỤ THỂ
+  // (phản hồi từ pregenerateAudioController) và cập nhật UI ngay (icon loading
+  // hiện liền, không phải chờ tới lần poll 5s kế tiếp) — nhưng chỉ cập nhật
+  // chapterStatus (thứ đang hiển thị) nếu giọng đó TRÙNG với giọng đang chọn
+  // lúc này; nếu không, vẫn ghi nhớ (để khi người dùng chuyển sang đúng giọng
+  // đó, panel danh sách chương lập tức biết là nó đang tạo ngầm).
+  const markChaptersQueued = (chapterNos: number[], voiceId: string) => {
     if (chapterNos.length === 0) return;
     const now = Date.now();
-    setChapterStatus((prev) => {
-      const next = { ...prev };
-      for (const n of chapterNos) {
-        queuedChaptersRef.current.add(n);
-        if (!(n in chapterGenStartRef.current)) chapterGenStartRef.current[n] = now;
-        next[n] = "generating";
-      }
-      return next;
-    });
+    for (const n of chapterNos) {
+      const key = `${voiceId}:${n}`;
+      queuedChaptersRef.current.add(key);
+      if (!(key in chapterGenStartRef.current)) chapterGenStartRef.current[key] = now;
+    }
+    if (voiceId === selectedVoiceRef.current) {
+      setChapterStatus((prev) => {
+        const next = { ...prev };
+        for (const n of chapterNos) next[n] = "generating";
+        return next;
+      });
+    }
     forceTick((t) => t + 1);
   };
 
@@ -204,8 +225,20 @@ export default function ListenPage() {
   // User-requested addition: trước khi chờ server trả lời, dùng ngay bản lưu
   // trong localStorage (đã có sẵn tức thì, không cần mạng) — nếu server sau đó
   // trả về tiến độ khác (ví dụ đăng nhập từ máy khác), nó vẫn ghi đè lại như cũ.
+  //
+  // Bug fix (user-reported "F5 mất tiến trình nghe"): effect này TRƯỚC ĐÂY chờ
+  // `ready` (phải đợi gọi API /api/auth/me xác thực xong xuôi — có độ trễ
+  // mạng thật) mới chạy, trong khi effect kiểm tra "audio đã có sẵn chưa"
+  // (/audio/check, gọi thẳng tới audio-service chạy local, gần như tức thì)
+  // lại không chờ gì cả. Audio-service trả lời xong trước, thẻ <audio> được
+  // gắn vào DOM và tua vị trí NGAY (onLoadedMetadata) — trong khi
+  // pendingSeekRef vẫn còn là null vì effect này chưa kịp chạy — nên luôn tua
+  // về 0 thay vì đúng giây đã lưu. Bỏ điều kiện chờ `ready`: phần đọc
+  // localStorage không thật sự cần biết người dùng đã xác thực xong hay chưa,
+  // nên effect chạy ngay khi `story` có, luôn chạy trước effect kiểm tra audio
+  // (cùng 1 lượt render/commit, theo đúng thứ tự khai báo) -> hết race.
   useEffect(() => {
-    if (!story || !ready || triedRestoreRef.current) return;
+    if (!story || triedRestoreRef.current) return;
     triedRestoreRef.current = true;
 
     const local = loadListenPrefs(story.slug);
@@ -238,7 +271,7 @@ export default function ListenPage() {
         // Best-effort only — not having saved progress just means starting from the top
       }
     })();
-  }, [story, ready, hasChapterParam, chapterCount, router]);
+  }, [story, hasChapterParam, chapterCount, router]);
 
   // CHI DOC cache cho ca 4 giong moi khi doi chuong - khong goi AI, an toan cho moi role
   useEffect(() => {
@@ -318,20 +351,21 @@ export default function ListenPage() {
         for (const [chapterNo, outcome] of results) {
           if (outcome === "unknown") continue; // không rõ ràng -> không đổi, tránh nhấp nháy sai
           const was = prev[chapterNo];
+          const key = `${selectedVoice}:${chapterNo}`;
           const status: VoiceStatus =
-            outcome === "ready" ? "ready" : queuedChaptersRef.current.has(chapterNo) ? "generating" : "not_created";
+            outcome === "ready" ? "ready" : queuedChaptersRef.current.has(key) ? "generating" : "not_created";
           next[chapterNo] = status;
 
           if (status === "generating") {
             anyGenerating = true;
-            if (!(chapterNo in chapterGenStartRef.current)) chapterGenStartRef.current[chapterNo] = Date.now();
+            if (!(key in chapterGenStartRef.current)) chapterGenStartRef.current[key] = Date.now();
           } else {
-            delete chapterGenStartRef.current[chapterNo];
+            delete chapterGenStartRef.current[key];
           }
 
           // Phát hiện chuyển từ "đang tạo ngầm" sang "ready" -> báo chuông
           if (status === "ready" && was === "generating") {
-            queuedChaptersRef.current.delete(chapterNo);
+            queuedChaptersRef.current.delete(key);
             const notifyKey = `${chapterNo}:${selectedVoice}`;
             if (!notifiedRef.current.has(notifyKey)) {
               notifiedRef.current.add(notifyKey);
@@ -409,7 +443,7 @@ export default function ListenPage() {
       })
         .then((res) => (res.ok ? res.json() : null))
         .then((data: { queued: number; chapters: number[] } | null) => {
-          if (data?.chapters?.length) markChaptersQueued(data.chapters);
+          if (data?.chapters?.length) markChaptersQueued(data.chapters, selectedVoice);
         })
         .catch(() => {});
     }
@@ -442,7 +476,7 @@ export default function ListenPage() {
       })
         .then((res) => (res.ok ? res.json() : null))
         .then((data: { queued: number; chapters: number[] } | null) => {
-          if (data?.chapters?.length) markChaptersQueued(data.chapters);
+          if (data?.chapters?.length) markChaptersQueued(data.chapters, voiceId);
         })
         .catch(() => {});
     } catch {
@@ -747,7 +781,7 @@ export default function ListenPage() {
           <div style={{ maxHeight: 360, overflowY: "auto" }}>
             {Array.from({ length: Math.min(visibleChapterCount, story.chapterCount) }, (_, i) => i + 1).map((n) => {
               const status = chapterStatus[n];
-              const genStart = chapterGenStartRef.current[n];
+              const genStart = chapterGenStartRef.current[`${selectedVoice}:${n}`];
               const remaining =
                 status === "generating" && genStart
                   ? Math.max(3, GENERATE_ESTIMATE_SECONDS - Math.floor((Date.now() - genStart) / 1000))
