@@ -10,6 +10,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { FiPlus, FiTrash2, FiUploadCloud } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../../_components/AdminShell";
+import { GENRE_OPTIONS } from "@/lib/mockStories";
 
 interface ChapterField {
   key: string; // chỉ dùng làm React key, không gửi lên server
@@ -32,9 +33,9 @@ export default function AdminNewStoryPage() {
 
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
-  const [genresText, setGenresText] = useState("");
+  const [genres, setGenres] = useState<string[]>([]);
+  const [genrePick, setGenrePick] = useState("");
   const [status, setStatus] = useState<"Đang ra" | "Hoàn thành" | "Tạm ngưng">("Đang ra");
-  const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
 
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
@@ -114,12 +115,8 @@ export default function AdminNewStoryPage() {
         body: JSON.stringify({
           title: title.trim(),
           author: author.trim(),
-          genres: genresText
-            .split(",")
-            .map((g) => g.trim())
-            .filter(Boolean),
+          genres,
           status,
-          shortDescription: shortDescription.trim(),
           description: description.trim(),
           coverUrl: coverUrl ?? undefined,
           chapters: chapters.map((c) => ({ title: c.title.trim(), content: c.content.trim() })),
@@ -227,13 +224,38 @@ export default function AdminNewStoryPage() {
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <div className="field">
-              <label htmlFor="story-genres">Thể loại (phân tách bằng dấu phẩy)</label>
-              <input
+              <label htmlFor="story-genres">Thể loại</label>
+              <select
                 id="story-genres"
-                placeholder="Huyền huyễn, Ngôn tình, Tu tiên"
-                value={genresText}
-                onChange={(e) => setGenresText(e.target.value)}
-              />
+                value={genrePick}
+                onChange={(e) => {
+                  const g = e.target.value;
+                  if (g) setGenres((prev) => (prev.includes(g) ? prev : [...prev, g]));
+                  setGenrePick("");
+                }}
+              >
+                <option value="">— Chọn để thêm thể loại —</option>
+                {GENRE_OPTIONS.filter((g) => !genres.includes(g)).map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+              {genres.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                  {genres.map((g) => (
+                    <span key={g} className="badge badge--primary" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      {g}
+                      <button
+                        type="button"
+                        onClick={() => setGenres((prev) => prev.filter((x) => x !== g))}
+                        style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, fontWeight: 800 }}
+                        aria-label={`Bỏ thể loại ${g}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="field">
               <label htmlFor="story-status">Trạng thái</label>
@@ -243,17 +265,6 @@ export default function AdminNewStoryPage() {
                 <option>Tạm ngưng</option>
               </select>
             </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="story-short-desc">Mô tả ngắn</label>
-            <textarea
-              id="story-short-desc"
-              rows={2}
-              value={shortDescription}
-              onChange={(e) => setShortDescription(e.target.value)}
-              placeholder="Hiện ở thẻ truyện trên trang danh sách…"
-            />
           </div>
 
           <div className="field">

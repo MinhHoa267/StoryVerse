@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FiPlus, FiTrash2, FiUploadCloud } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { AdminShell } from "../../../../_components/AdminShell";
+import { GENRE_OPTIONS } from "@/lib/mockStories";
 
 interface ChapterField {
   key: string;
@@ -49,9 +50,9 @@ export default function AdminEditStoryPage() {
 
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
-  const [genresText, setGenresText] = useState("");
+  const [genres, setGenres] = useState<string[]>([]);
+  const [genrePick, setGenrePick] = useState("");
   const [status, setStatus] = useState<"Đang ra" | "Hoàn thành" | "Tạm ngưng">("Đang ra");
-  const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
@@ -75,9 +76,8 @@ export default function AdminEditStoryPage() {
         const s = data.story;
         setTitle(s.title);
         setAuthor(s.author);
-        setGenresText(s.genres.join(", "));
+        setGenres(s.genres);
         setStatus(s.status);
-        setShortDescription(s.shortDescription);
         setDescription(s.description);
         setCoverUrl(s.coverUrl ?? null);
         setChapters(
@@ -152,9 +152,8 @@ export default function AdminEditStoryPage() {
         body: JSON.stringify({
           title: title.trim(),
           author: author.trim(),
-          genres: genresText.split(",").map((g) => g.trim()).filter(Boolean),
+          genres,
           status,
-          shortDescription: shortDescription.trim(),
           description: description.trim(),
           coverUrl: coverUrl ?? undefined,
           chapters: chapters.map((c) => ({ title: c.title.trim(), content: c.content.trim() })),
@@ -244,8 +243,38 @@ export default function AdminEditStoryPage() {
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <div className="field">
-              <label htmlFor="story-genres">Thể loại (phân tách bằng dấu phẩy)</label>
-              <input id="story-genres" value={genresText} onChange={(e) => setGenresText(e.target.value)} />
+              <label htmlFor="story-genres">Thể loại</label>
+              <select
+                id="story-genres"
+                value={genrePick}
+                onChange={(e) => {
+                  const g = e.target.value;
+                  if (g) setGenres((prev) => (prev.includes(g) ? prev : [...prev, g]));
+                  setGenrePick("");
+                }}
+              >
+                <option value="">— Chọn để thêm thể loại —</option>
+                {GENRE_OPTIONS.filter((g) => !genres.includes(g)).map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+              {genres.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                  {genres.map((g) => (
+                    <span key={g} className="badge badge--primary" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      {g}
+                      <button
+                        type="button"
+                        onClick={() => setGenres((prev) => prev.filter((x) => x !== g))}
+                        style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, fontWeight: 800 }}
+                        aria-label={`Bỏ thể loại ${g}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="field">
               <label htmlFor="story-status">Trạng thái</label>
@@ -257,10 +286,6 @@ export default function AdminEditStoryPage() {
             </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="story-short-desc">Mô tả ngắn</label>
-            <textarea id="story-short-desc" rows={2} value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} />
-          </div>
           <div className="field">
             <label htmlFor="story-desc">Mô tả chi tiết</label>
             <textarea id="story-desc" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} />

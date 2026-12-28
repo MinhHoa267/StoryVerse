@@ -3,6 +3,25 @@
 // Hiện DỰ ÁN CHƯA CÓ API /api/stories thật nên các trang này hiển thị dữ liệu tĩnh ở đây.
 // Khi nào có API thật, chỉ cần thay chỗ import này bằng fetch("/api/stories").
 
+// Danh sách thể loại cố định — dùng cho dropdown chọn thể loại ở form Admin
+// "Thêm truyện"/"Sửa truyện" (gộp từ các thể loại đã xuất hiện trong truyện
+// mẫu + vài thể loại phổ biến khác).
+export const GENRE_OPTIONS = [
+  "Huyền huyễn",
+  "Ngôn tình",
+  "Tu tiên",
+  "Kiếm hiệp",
+  "Viễn tưởng",
+  "Trinh thám",
+  "Kinh dị",
+  "Học đường",
+  "Đô thị",
+  "Dã sử",
+  "Xuyên không",
+  "Hài hước",
+  "Quân sự",
+];
+
 export interface Story {
   slug: string;
   title: string;
