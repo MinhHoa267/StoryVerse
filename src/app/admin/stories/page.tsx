@@ -54,7 +54,11 @@ export default function AdminStoriesPage() {
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
-  const items: AdminStoryRow[] = [...dbStories, ...STORY_LIST].filter((t) =>
+  // dbStories giờ gồm cả truyện mẫu ĐÃ được đồng bộ (xem ensureMockStoriesSeeded)
+  // -> khử trùng theo slug, ưu tiên bản DB (có id, sửa/ẩn/xóa được) thay vì
+  // bản tĩnh cũ trong STORY_LIST để không hiện 2 dòng cho cùng 1 truyện.
+  const dbSlugs = new Set(dbStories.map((s) => s.slug));
+  const items: AdminStoryRow[] = [...dbStories, ...STORY_LIST.filter((s) => !dbSlugs.has(s.slug))].filter((t) =>
     t.title.toLowerCase().includes(q.toLowerCase()),
   );
 

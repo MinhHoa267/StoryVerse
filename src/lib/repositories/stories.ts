@@ -237,3 +237,64 @@ export async function updateStoryWithChapters(
     return { story, chapters: chapterRows };
   });
 }
+
+// User-requested: Sửa/Ẩn/Xóa phải hoạt động cho TẤT CẢ truyện ở trang Quản lý
+// (kể cả 10 truyện mẫu tĩnh có sẵn từ đầu), không chỉ truyện Admin mới tự
+// thêm. Hàm này "đồng bộ" 1 lần: với mỗi truyện trong STORY_LIST mà bảng
+// "stories" CHƯA có (so theo slug), chèn thêm 1 bản ghi thật — kèm ĐỦ số
+// chương bằng đúng chapterCount đã khai báo (chương nào mockStories chưa viết
+// nội dung thật thì dùng cùng văn bản mẫu/fallback mà trang Đọc + Nghe truyện
+// vẫn đang hiển thị, để sau khi đồng bộ, số chương và nội dung hiển thị y hệt
+// như trước — chỉ khác là giờ Admin sửa/thêm/xóa chương thật được). Idempotent:
+// gọi lại nhiều lần không tạo trùng (đã có slug thì bỏ qua).
+export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
+  const db = await pickConnection(tx);
+  const { STORY_LIST } = await import("../mockStories");
+
+  for (const mock of STORY_LIST) {
+    const existing = (await db.query<{ id: string }>(`SELECT id FROM stories WHERE slug = $1`, [mock.slug]))[0];
+    if (existing) continue; // Đã đồng bộ từ trước -> bỏ qua
+
+    await db.transaction(async (t) => {
+      const storyId = randomUUID();
+      await t.query(
+        `INSERT INTO stories (id, slug, title, author, genres, status, short_description, description, cover_url, cover_color, created_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL)
+         ON CONFLICT (slug) DO NOTHING`,
+        [
+          storyId,
+          mock.slug,
+          mock.title,
+          mock.author,
+          mock.genres,
+          mock.status,
+          mock.shortDescription,
+          mock.description,
+          null, // cover_url: để trống -> StoryCover tự rơi về /covers/<slug>.png như trước giờ
+          mock.coverColor,
+        ],
+      );
+      // Phòng trường hợp bị chèn trùng bởi 1 lượt gọi khác chạy song song đúng
+      // lúc này (hiếm) — luôn lấy lại ID THẬT theo slug, không giả định
+      // storyId ở trên chắc chắn đã được chèn.
+      const row = (await t.query<{ id: string }>(`SELECT id FROM stories WHERE slug = $1`, [mock.slug]))[0];
+      if (!row) return;
+
+      const already = (
+        await t.query<{ count: number }>(`SELECT COUNT(*)::int AS count FROM story_chapters WHERE story_id = $1`, [row.id])
+      )[0];
+      if (already?.count) return; // Đã có chương (do lượt chạy song song khác vừa chèn xong) -> không chèn trùng
+
+      for (let i = 0; i < mock.chapterCount; i++) {
+        const real = mock.chapters?.[i];
+        const title = real?.title ?? mock.title;
+        const content =
+          real?.content ?? mock.firstChapterContent ?? `Đây là đoạn văn mẫu của truyện ${mock.title}, chương ${i + 1}.`;
+        await t.query(
+          `INSERT INTO story_chapters (id, story_id, chapter_no, title, content) VALUES ($1,$2,$3,$4,$5)`,
+          [randomUUID(), row.id, i + 1, title, content],
+        );
+      }
+    });
+  }
+}

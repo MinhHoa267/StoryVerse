@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { sendJson, readJson } from "@/lib/http";
-import { badRequestError, notFoundError } from "@/lib/errors";
+import { AppError, badRequestError, notFoundError } from "@/lib/errors";
 import { validateData, createStorySchema } from "@/lib/validation";
 import * as stories from "@/lib/repositories/stories";
 import type { RouteArgs } from "@/lib/guard";
@@ -86,6 +86,10 @@ function toStoryShape(row: stories.StoryRow, chapterCount: number): Story {
 // GET /api/admin/stories — admin only: list of real (DB) stories for the admin table
 // (bao gồm cả truyện đã "Ẩn" — chỉ API công khai mới lọc bỏ)
 export async function adminListStoriesController() {
+  // User-requested: Sửa/Ẩn/Xóa phải hoạt động cho TẤT CẢ truyện, kể cả 10
+  // truyện mẫu tĩnh có sẵn từ đầu — đồng bộ chúng vào bảng thật ngay khi Admin
+  // mở trang Quản lý truyện (idempotent: lần sau mở lại không làm gì thêm).
+  await stories.ensureMockStoriesSeeded();
   const rows = await stories.listStories();
   const counts = await stories.countChaptersByStoryIds(rows.map((r) => r.id));
   return sendJson({
@@ -150,19 +154,29 @@ export async function deleteStoryController(_req: Request, { params }: RouteArgs
 
 // GET /api/stories — public: list of real (DB) stories, merged client-side with
 // the static mock list so newly-added stories show up on every public page.
-// Truyện đã bị Admin "Ẩn" KHÔNG xuất hiện ở đây.
+// Truyện đã bị Admin "Ẩn" KHÔNG xuất hiện trong "items", nhưng slug của nó
+// vẫn có mặt trong "migratedSlugs" — client dùng mảng này để biết truyện nào
+// đã được "đồng bộ" vào DB (kể cả đang ẩn) nhằm KHÔNG rơi về bản mẫu tĩnh cũ
+// cho những truyện đó (nếu không, 1 truyện đã ẩn sẽ "sống lại" nhờ bản mẫu).
 export async function listPublicStoriesController() {
-  const rows = await stories.listVisibleStories();
-  const counts = await stories.countChaptersByStoryIds(rows.map((r) => r.id));
-  return sendJson({ items: rows.map((r) => toStoryShape(r, counts[r.id] ?? 0)) });
+  const allRows = await stories.listStories();
+  const visibleRows = allRows.filter((r) => !r.is_hidden);
+  const counts = await stories.countChaptersByStoryIds(visibleRows.map((r) => r.id));
+  return sendJson({
+    items: visibleRows.map((r) => toStoryShape(r, counts[r.id] ?? 0)),
+    migratedSlugs: allRows.map((r) => r.slug),
+  });
 }
 
 // GET /api/stories/[slug] — public: a single real (DB) story WITH its chapters'
 // content, used as a fallback when the slug isn't found in the static mock list.
-// Truyện đã bị Admin "Ẩn" coi như không tồn tại (404).
+// - Chưa từng đồng bộ vào DB -> 404 NOT_FOUND (client rơi về bản mẫu tĩnh).
+// - Đã đồng bộ nhưng đang bị Admin "Ẩn" -> 404 STORY_HIDDEN (client KHÔNG
+//   được rơi về bản mẫu tĩnh — truyện phải coi như không tồn tại thật sự).
 export async function getPublicStoryController(slug: string) {
-  const row = await stories.findVisibleStoryBySlug(slug);
+  const row = await stories.findStoryBySlug(slug);
   if (!row) throw notFoundError("Không tìm thấy truyện");
+  if (row.is_hidden) throw new AppError(404, "STORY_HIDDEN", "Truyện đã bị ẩn");
   const chapterRows = await stories.listChaptersByStoryId(row.id);
   const story: Story = {
     ...toStoryShape(row, chapterRows.length),

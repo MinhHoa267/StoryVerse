@@ -123,26 +123,30 @@ export default function ListenPage() {
   const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const staticStory = findBySlug(params.slug);
-  // Không thấy trong truyện mẫu tĩnh -> thử tìm trong truyện THẬT do Admin
-  // thêm (bảng "stories", GET /api/stories/:slug — public).
+  // Ưu tiên bản THẬT trong DB nếu có — truyện mẫu có thể đã được Admin "đồng
+  // bộ" vào DB (ensureMockStoriesSeeded) rồi sửa/thêm chương ở đó, nên bản DB
+  // mới nhất mới đúng. Chỉ dùng bản tĩnh khi DB chưa có (chưa đồng bộ).
   const [dbStory, setDbStory] = useState<Story | null>(null);
   const [dbStoryChecked, setDbStoryChecked] = useState(false);
-  const story = staticStory ?? dbStory ?? undefined;
+  // Truyện đã đồng bộ vào DB nhưng đang bị Admin "Ẩn" -> KHÔNG rơi về bản mẫu
+  // tĩnh (coi như không tồn tại thật sự).
+  const [forceHidden, setForceHidden] = useState(false);
+  const story = dbStory ?? (forceHidden ? undefined : staticStory) ?? undefined;
   const hasChapterParam = searchParams.has("chapter");
   const chapterCount = Number(searchParams.get("chapter") ?? "1") || 1;
 
   useEffect(() => {
-    if (staticStory) {
-      setDbStoryChecked(true);
-      return;
-    }
     let cancelled = false;
     (async () => {
       try {
         const res = await fetch(`/api/stories/${params.slug}`);
-        if (res.ok && !cancelled) {
+        if (cancelled) return;
+        if (res.ok) {
           const data: { story: Story } = await res.json();
           setDbStory(data.story);
+        } else {
+          const data = await res.json().catch(() => null);
+          if (data?.error?.code === "STORY_HIDDEN") setForceHidden(true);
         }
       } finally {
         if (!cancelled) setDbStoryChecked(true);
