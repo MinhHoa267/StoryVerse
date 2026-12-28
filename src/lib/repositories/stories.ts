@@ -15,6 +15,7 @@ export interface StoryRow {
   description: string;
   cover_url: string | null;
   cover_color: string;
+  is_hidden: boolean;
   created_by: string | null;
   created_at: Date;
   updated_at: Date;
@@ -122,9 +123,16 @@ export async function createStory(
   });
 }
 
+// Dùng ở trang Admin "Quản lý truyện" — thấy TẤT CẢ, kể cả truyện đã "Ẩn"
 export async function listStories(tx?: Database): Promise<StoryRow[]> {
   const db = await pickConnection(tx);
   return db.query<StoryRow>(`SELECT * FROM stories ORDER BY created_at DESC`);
+}
+
+// Dùng ở API công khai (GET /api/stories) — chỉ truyện CHƯA bị Admin ẩn
+export async function listVisibleStories(tx?: Database): Promise<StoryRow[]> {
+  const db = await pickConnection(tx);
+  return db.query<StoryRow>(`SELECT * FROM stories WHERE NOT is_hidden ORDER BY created_at DESC`);
 }
 
 export async function countChaptersByStoryIds(storyIds: string[], tx?: Database): Promise<Record<string, number>> {
@@ -144,6 +152,12 @@ export async function findStoryBySlug(slug: string, tx?: Database): Promise<Stor
   return (await db.query<StoryRow>(`SELECT * FROM stories WHERE slug = $1`, [slug]))[0];
 }
 
+// Dùng ở API công khai: truyện đã bị Admin "Ẩn" coi như không tồn tại (404)
+export async function findVisibleStoryBySlug(slug: string, tx?: Database): Promise<StoryRow | undefined> {
+  const db = await pickConnection(tx);
+  return (await db.query<StoryRow>(`SELECT * FROM stories WHERE slug = $1 AND NOT is_hidden`, [slug]))[0];
+}
+
 export async function findStoryById(id: string, tx?: Database): Promise<StoryRow | undefined> {
   if (!isUuid(id)) return undefined;
   const db = await pickConnection(tx);
@@ -161,4 +175,65 @@ export async function listChaptersByStoryId(storyId: string, tx?: Database): Pro
 export async function deleteStory(id: string, tx?: Database): Promise<void> {
   const db = await pickConnection(tx);
   await db.query(`DELETE FROM stories WHERE id = $1`, [id]);
+}
+
+export async function setStoryHidden(id: string, hidden: boolean, tx?: Database): Promise<StoryRow | undefined> {
+  const db = await pickConnection(tx);
+  const rows = await db.query<StoryRow>(
+    `UPDATE stories SET is_hidden = $1, updated_at = now() WHERE id = $2 RETURNING *`,
+    [hidden, id],
+  );
+  return rows[0];
+}
+
+// Sửa truyện (Admin): cập nhật thông tin chung + THAY TOÀN BỘ danh sách chương
+// bằng danh sách mới gửi lên từ form (đơn giản hơn nhiều so với "vá" từng
+// chương riêng lẻ, và đúng với cách form Sửa hoạt động: hiển thị toàn bộ
+// chương hiện có để Admin sửa/thêm/xóa rồi lưu lại 1 lượt). Giữ nguyên slug
+// cũ (không đổi URL truyện dù đổi tên) để không làm hỏng link đã chia sẻ.
+export async function updateStoryWithChapters(
+  id: string,
+  input: {
+    title: string;
+    author: string;
+    genres: string[];
+    status: StoryRow["status"];
+    shortDescription: string;
+    description: string;
+    coverUrl: string | null;
+  },
+  chapters: NewChapterInput[],
+  tx?: Database,
+): Promise<{ story: StoryRow; chapters: StoryChapterRow[] } | undefined> {
+  const db = await pickConnection(tx);
+  return db.transaction(async (t) => {
+    const storyRows = await t.query<StoryRow>(
+      `UPDATE stories SET title=$1, author=$2, genres=$3, status=$4, short_description=$5,
+         description=$6, cover_url=$7, updated_at=now()
+       WHERE id=$8 RETURNING *`,
+      [
+        input.title,
+        input.author,
+        input.genres,
+        input.status,
+        input.shortDescription,
+        input.description,
+        input.coverUrl,
+        id,
+      ],
+    );
+    const story = storyRows[0];
+    if (!story) return undefined;
+
+    await t.query(`DELETE FROM story_chapters WHERE story_id = $1`, [id]);
+    const chapterRows: StoryChapterRow[] = [];
+    for (const [index, ch] of chapters.entries()) {
+      const rows = await t.query<StoryChapterRow>(
+        `INSERT INTO story_chapters (id, story_id, chapter_no, title, content) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+        [randomUUID(), id, index + 1, ch.title, ch.content],
+      );
+      chapterRows.push(rows[0]);
+    }
+    return { story, chapters: chapterRows };
+  });
 }

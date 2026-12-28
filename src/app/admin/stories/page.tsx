@@ -22,7 +22,7 @@ function authHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-type AdminStoryRow = Story & { id?: string };
+type AdminStoryRow = Story & { id?: string; isHidden?: boolean };
 
 export default function AdminStoriesPage() {
   const { loading, user, logout, ready } = useRequireAuth(true);
@@ -30,6 +30,7 @@ export default function AdminStoriesPage() {
   const [dbStories, setDbStories] = useState<AdminStoryRow[]>([]);
   const [loadingStories, setLoadingStories] = useState(true);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const [togglingSlug, setTogglingSlug] = useState<string | null>(null);
 
   const loadStories = async () => {
     setLoadingStories(true);
@@ -56,6 +57,23 @@ export default function AdminStoriesPage() {
   const items: AdminStoryRow[] = [...dbStories, ...STORY_LIST].filter((t) =>
     t.title.toLowerCase().includes(q.toLowerCase()),
   );
+
+  const handleToggleHidden = async (row: AdminStoryRow) => {
+    if (!row.id) return; // Truyện mẫu tĩnh — chưa có API ẩn/hiện
+    setTogglingSlug(row.slug);
+    try {
+      const res = await fetch(`/api/admin/stories/${row.id}/visibility`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ hidden: !row.isHidden }),
+      });
+      if (res.ok) {
+        setDbStories((prev) => prev.map((s) => (s.id === row.id ? { ...s, isHidden: !row.isHidden } : s)));
+      }
+    } finally {
+      setTogglingSlug(null);
+    }
+  };
 
   const handleDelete = async (row: AdminStoryRow) => {
     if (!row.id) return; // Truyện mẫu tĩnh — chưa có API xóa
@@ -103,10 +121,32 @@ export default function AdminStoriesPage() {
                 <td>{t.author}</td>
                 <td>{t.genres.join(", ")}</td>
                 <td>{t.chapterCount}</td>
-                <td><span className={`badge badge--${STATUS_BADGE[t.status]}`}>{t.status}</span></td>
                 <td>
-                  <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Sửa</button>
-                  <button className="link" style={{ background: "none", border: "none", cursor: "pointer", marginRight: 8 }}>Ẩn</button>
+                  <span className={`badge badge--${STATUS_BADGE[t.status]}`}>{t.status}</span>{" "}
+                  {t.isHidden && <span className="badge badge--warning">Đã ẩn</span>}
+                </td>
+                <td>
+                  {t.id ? (
+                    <Link href={`/admin/stories/${t.id}/edit`} className="link" style={{ marginRight: 8 }}>Sửa</Link>
+                  ) : (
+                    <button
+                      className="link"
+                      disabled
+                      title="Truyện mẫu demo — chưa hỗ trợ sửa"
+                      style={{ background: "none", border: "none", cursor: "not-allowed", opacity: 0.4, marginRight: 8 }}
+                    >
+                      Sửa
+                    </button>
+                  )}
+                  <button
+                    className="link"
+                    style={{ background: "none", border: "none", cursor: t.id ? "pointer" : "not-allowed", opacity: t.id ? 1 : 0.4, marginRight: 8 }}
+                    disabled={!t.id || togglingSlug === t.slug}
+                    title={t.id ? (t.isHidden ? "Hiện lại truyện này" : "Ẩn truyện này khỏi trang công khai") : "Truyện mẫu demo — chưa hỗ trợ ẩn"}
+                    onClick={() => handleToggleHidden(t)}
+                  >
+                    {togglingSlug === t.slug ? "Đang lưu…" : t.isHidden ? "Hiện" : "Ẩn"}
+                  </button>
                   <button
                     className="link"
                     style={{ background: "none", border: "none", cursor: t.id ? "pointer" : "not-allowed", color: "var(--danger-text)", opacity: t.id ? 1 : 0.4 }}

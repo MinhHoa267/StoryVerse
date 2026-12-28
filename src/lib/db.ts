@@ -216,6 +216,10 @@ CREATE TABLE IF NOT EXISTS stories (
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uq_stories_slug ON stories (slug);
+-- Admin "Ẩn" 1 truyện: vẫn còn trong bảng (giữ nguyên chương/bình luận/lượt
+-- thích...) nhưng biến mất khỏi mọi API công khai (GET /api/stories,
+-- GET /api/stories/:slug) — chỉ Admin còn thấy được ở trang Quản lý truyện.
+ALTER TABLE stories ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Các chương của 1 truyện trong bảng "stories" ở trên (sắp theo chapter_no)
 CREATE TABLE IF NOT EXISTS story_chapters (

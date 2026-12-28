@@ -84,12 +84,60 @@ function toStoryShape(row: stories.StoryRow, chapterCount: number): Story {
 }
 
 // GET /api/admin/stories — admin only: list of real (DB) stories for the admin table
+// (bao gồm cả truyện đã "Ẩn" — chỉ API công khai mới lọc bỏ)
 export async function adminListStoriesController() {
   const rows = await stories.listStories();
   const counts = await stories.countChaptersByStoryIds(rows.map((r) => r.id));
   return sendJson({
-    items: rows.map((r) => ({ ...toStoryShape(r, counts[r.id] ?? 0), id: r.id })),
+    items: rows.map((r) => ({ ...toStoryShape(r, counts[r.id] ?? 0), id: r.id, isHidden: r.is_hidden })),
   });
+}
+
+// GET /api/admin/stories/[id] — admin only: 1 truyện kèm chương, dùng để đổ vào form Sửa
+export async function getAdminStoryController(_req: Request, { params }: RouteArgs<{ id: string }>) {
+  const row = await stories.findStoryById(params.id);
+  if (!row) throw notFoundError("Không tìm thấy truyện");
+  const chapterRows = await stories.listChaptersByStoryId(row.id);
+  return sendJson({
+    story: {
+      ...toStoryShape(row, chapterRows.length),
+      id: row.id,
+      isHidden: row.is_hidden,
+      chapters: chapterRows.map((c) => ({ title: c.title, content: c.content })),
+    },
+  });
+}
+
+// PUT /api/admin/stories/[id] — admin only: sửa thông tin truyện + THAY TOÀN BỘ
+// danh sách chương (cho phép thêm/sửa/xóa chương ngay trong form Sửa)
+export async function updateStoryController(req: Request, { params }: RouteArgs<{ id: string }>) {
+  const existing = await stories.findStoryById(params.id);
+  if (!existing) throw notFoundError("Không tìm thấy truyện");
+  const body = validateData(createStorySchema, await readJson(req));
+  const result = await stories.updateStoryWithChapters(
+    params.id,
+    {
+      title: body.title,
+      author: body.author,
+      genres: body.genres,
+      status: body.status,
+      shortDescription: body.shortDescription,
+      description: body.description,
+      coverUrl: body.coverUrl ?? null,
+    },
+    body.chapters,
+  );
+  if (!result) throw notFoundError("Không tìm thấy truyện");
+  return sendJson({ slug: result.story.slug, title: result.story.title, chapterCount: result.chapters.length });
+}
+
+// PATCH /api/admin/stories/[id]/visibility — admin only: Ẩn / Hiện lại truyện
+export async function setStoryHiddenController(req: Request, { params }: RouteArgs<{ id: string }>) {
+  const body = (await readJson(req)) as { hidden?: boolean };
+  if (typeof body.hidden !== "boolean") throw badRequestError("INVALID_BODY", "Thiếu trường hidden (boolean)");
+  const row = await stories.setStoryHidden(params.id, body.hidden);
+  if (!row) throw notFoundError("Không tìm thấy truyện");
+  return sendJson({ id: row.id, isHidden: row.is_hidden });
 }
 
 // DELETE /api/admin/stories/[id] — admin only
@@ -102,16 +150,18 @@ export async function deleteStoryController(_req: Request, { params }: RouteArgs
 
 // GET /api/stories — public: list of real (DB) stories, merged client-side with
 // the static mock list so newly-added stories show up on every public page.
+// Truyện đã bị Admin "Ẩn" KHÔNG xuất hiện ở đây.
 export async function listPublicStoriesController() {
-  const rows = await stories.listStories();
+  const rows = await stories.listVisibleStories();
   const counts = await stories.countChaptersByStoryIds(rows.map((r) => r.id));
   return sendJson({ items: rows.map((r) => toStoryShape(r, counts[r.id] ?? 0)) });
 }
 
 // GET /api/stories/[slug] — public: a single real (DB) story WITH its chapters'
 // content, used as a fallback when the slug isn't found in the static mock list.
+// Truyện đã bị Admin "Ẩn" coi như không tồn tại (404).
 export async function getPublicStoryController(slug: string) {
-  const row = await stories.findStoryBySlug(slug);
+  const row = await stories.findVisibleStoryBySlug(slug);
   if (!row) throw notFoundError("Không tìm thấy truyện");
   const chapterRows = await stories.listChaptersByStoryId(row.id);
   const story: Story = {
