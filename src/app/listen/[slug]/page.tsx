@@ -27,6 +27,7 @@ import { getToken, useRequireAuth } from "@/lib/clientAuth";
 import { SiteNavbar } from "../../_components/SiteNavbar";
 import { Spinner } from "../../_components/Spinner";
 import { StoryCover } from "../../_components/StoryCover";
+import { VinylPlayer } from "../../_components/VinylPlayer";
 import { findBySlug, type Story } from "@/lib/mockStories";
 // (type Story cũng dùng để gõ kiểu cho truyện thật fetch từ /api/stories/:slug bên dưới)
 
@@ -586,7 +587,14 @@ export default function ListenPage() {
         <div className="listen-layout">
           <div className="player-card">
             <div className="player-head">
-              <StoryCover slug={story.slug} title={story.title} coverColor={story.coverColor} coverUrl={story.coverUrl} className="cover-chip" />
+              <VinylPlayer
+                slug={story.slug}
+                title={story.title}
+                coverColor={story.coverColor}
+                coverUrl={story.coverUrl}
+                isPlaying={isPlaying}
+                onToggle={togglePlay}
+              />
               <div>
                 <h3>{story.title}</h3>
                 <p>Chương {chapterCount} {story.chapters?.[chapterCount - 1]?.title ? `: ${story.chapters[chapterCount - 1].title}` : ""}</p>
