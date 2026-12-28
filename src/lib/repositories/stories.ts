@@ -247,20 +247,42 @@ export async function updateStoryWithChapters(
 // vẫn đang hiển thị, để sau khi đồng bộ, số chương và nội dung hiển thị y hệt
 // như trước — chỉ khác là giờ Admin sửa/thêm/xóa chương thật được). Idempotent:
 // gọi lại nhiều lần không tạo trùng (đã có slug thì bỏ qua).
+//
+// Bug fix (báo bởi người dùng): bản trước chạy 1 SELECT + 1 transaction RIÊNG
+// cho MỖI truyện mẫu, và bên trong lại INSERT story_chapters TỪNG CHƯƠNG MỘT
+// (truyện nhiều chương như "Sherlock Holmes Toàn Tập" 168 chương, "Tam Sinh
+// Tam Thế..." 136 chương... cộng dồn lại NGHÌN round-trip SQL tuần tự). Trên
+// Postgres thật qua mạng (Neon…), mỗi round-trip tốn hàng chục/hàng trăm ms
+// => lần đồng bộ ĐẦU TIÊN có thể mất rất lâu, khiến trang "Quản lý truyện"
+// trông như treo mãi ở "Đang tải danh sách truyện…" — và vì bảng luôn hiển thị
+// NGAY state hiện có (dbStories rỗng lúc đang tải), người dùng tưởng nhầm là
+// "mất truyện Đế Bá" / "không bấm Sửa/Ẩn/Xóa được", trong khi thực chất dữ
+// liệu thật vẫn còn nguyên, chỉ là lần tải đó CHƯA xong. Viết lại để chỉ còn
+// TỐI ĐA 2 câu lệnh SQL cho mỗi truyện cần đồng bộ (1 insert dòng truyện + 1
+// insert GỘP toàn bộ chương bằng nhiều VALUES trong CÙNG 1 câu lệnh), cùng 1
+// câu SELECT gộp ban đầu để biết truyện nào đã đồng bộ — nhanh hơn rất nhiều.
 export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
   const db = await pickConnection(tx);
   const { STORY_LIST } = await import("../mockStories");
+  if (STORY_LIST.length === 0) return;
 
-  for (const mock of STORY_LIST) {
-    const existing = (await db.query<{ id: string }>(`SELECT id FROM stories WHERE slug = $1`, [mock.slug]))[0];
-    if (existing) continue; // Đã đồng bộ từ trước -> bỏ qua
+  // 1 câu SELECT gộp duy nhất thay vì 1 câu/truyện
+  const existingRows = await db.query<{ slug: string }>(
+    `SELECT slug FROM stories WHERE slug = ANY($1)`,
+    [STORY_LIST.map((m) => m.slug)],
+  );
+  const existingSlugs = new Set(existingRows.map((r) => r.slug));
+  const pending = STORY_LIST.filter((m) => !existingSlugs.has(m.slug));
+  if (pending.length === 0) return; // Đã đồng bộ từ trước hết rồi
 
+  for (const mock of pending) {
     await db.transaction(async (t) => {
       const storyId = randomUUID();
-      await t.query(
+      const inserted = await t.query<{ id: string }>(
         `INSERT INTO stories (id, slug, title, author, genres, status, short_description, description, cover_url, cover_color, created_by)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL)
-         ON CONFLICT (slug) DO NOTHING`,
+         ON CONFLICT (slug) DO NOTHING
+         RETURNING id`,
         [
           storyId,
           mock.slug,
@@ -274,27 +296,29 @@ export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
           mock.coverColor,
         ],
       );
-      // Phòng trường hợp bị chèn trùng bởi 1 lượt gọi khác chạy song song đúng
-      // lúc này (hiếm) — luôn lấy lại ID THẬT theo slug, không giả định
-      // storyId ở trên chắc chắn đã được chèn.
-      const row = (await t.query<{ id: string }>(`SELECT id FROM stories WHERE slug = $1`, [mock.slug]))[0];
-      if (!row) return;
+      // ON CONFLICT DO NOTHING -> không RETURNING gì nếu 1 lượt gọi song song
+      // khác vừa chèn xong đúng slug này trước ta -> bỏ qua, không chèn trùng chương.
+      const rowId = inserted[0]?.id;
+      if (!rowId) return;
 
-      const already = (
-        await t.query<{ count: number }>(`SELECT COUNT(*)::int AS count FROM story_chapters WHERE story_id = $1`, [row.id])
-      )[0];
-      if (already?.count) return; // Đã có chương (do lượt chạy song song khác vừa chèn xong) -> không chèn trùng
-
+      if (mock.chapterCount <= 0) return;
+      // Gộp TOÀN BỘ chương của truyện này vào 1 câu INSERT duy nhất (nhiều
+      // VALUES), thay vì 1 câu lệnh riêng cho từng chương.
+      const values: string[] = [];
+      const params: unknown[] = [];
       for (let i = 0; i < mock.chapterCount; i++) {
         const real = mock.chapters?.[i];
         const title = real?.title ?? mock.title;
         const content =
           real?.content ?? mock.firstChapterContent ?? `Đây là đoạn văn mẫu của truyện ${mock.title}, chương ${i + 1}.`;
-        await t.query(
-          `INSERT INTO story_chapters (id, story_id, chapter_no, title, content) VALUES ($1,$2,$3,$4,$5)`,
-          [randomUUID(), row.id, i + 1, title, content],
-        );
+        const base = params.length;
+        values.push(`($${base + 1},$${base + 2},$${base + 3},$${base + 4},$${base + 5})`);
+        params.push(randomUUID(), rowId, i + 1, title, content);
       }
+      await t.query(
+        `INSERT INTO story_chapters (id, story_id, chapter_no, title, content) VALUES ${values.join(",")}`,
+        params,
+      );
     });
   }
 }
