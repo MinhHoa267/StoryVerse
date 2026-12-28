@@ -6,6 +6,7 @@
   --primary-soft: #eef2ff;
   --bg: #f4f4f8;
   --surface: #ffffff;
+  --surface-alt: #f1f1f5;
   --border: #e5e7eb;
   --text: #111827;
   --text-muted: #6b7280;
@@ -43,6 +44,14 @@
 html[data-theme="dark"] {
   --bg: #15161c;
   --surface: #1d1e26;
+  /* Bug fix (dark mode, báo bởi người dùng): "--surface-alt" chưa từng được
+     khai báo ở đâu cả — nên mọi chỗ dùng var(--surface-alt, #f1f1f5) luôn rơi
+     về màu fallback #f1f1f5 (xám rất nhạt) ngay cả khi đang ở chế độ Tối. Ô
+     khung ảnh bìa (Thêm/Sửa truyện) vì vậy luôn có nền gần như trắng, còn icon
+     bên trong kế thừa currentColor (sáng, do --text sáng ở theme tối) với
+     opacity thấp => icon gần như biến mất trên nền sáng đó. Khai báo biến này
+     cho cả 2 theme để nó luôn tương phản đúng với --text. */
+  --surface-alt: #262732;
   --border: #2b2c36;
   --text: #e5e7eb;
   --text-muted: #9ca3af;
@@ -274,11 +283,42 @@ input, select, textarea { font-family: inherit; }
 
 /* ===== Lưới thẻ truyện ===== */
 .story-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
-.story-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+/* User request: hover vào ảnh bìa thì cả thẻ "sống động" hơn — ảnh phóng to,
+   thẻ hơi nhô lên + đổ bóng đậm hơn, tên truyện chạy marquee tự động (không
+   cần hover riêng vào chữ nữa) và các thông tin bên dưới phóng to nhẹ theo. */
+.story-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.story-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 14px 32px rgba(17, 24, 39, 0.18), 0 4px 12px rgba(17, 24, 39, 0.08);
+  border-color: var(--primary-light);
+  z-index: 2;
+}
 .story-card__cover { position: relative; height: 150px; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; color: #fff; }
-.story-card__ai-tag { position: absolute; top: 8px; left: 8px; }
+.story-card__cover img { transition: transform 0.45s cubic-bezier(.22, .61, .36, 1); }
+.story-card:hover .story-card__cover img { transform: scale(1.14); }
+.story-card__ai-tag { position: absolute; top: 8px; left: 8px; z-index: 1; }
 .story-card__body { padding: 12px 14px 14px; flex: 1; display: flex; flex-direction: column; }
-.story-card__title { font-weight: 700; font-size: 14.5px; margin: 0 0 4px; }
+.story-card__title {
+  font-weight: 700; font-size: 14.5px; margin: 0 0 4px;
+  transition: font-size 0.25s ease, color 0.25s ease;
+}
+.story-card:hover .story-card__title { font-size: 15.5px; color: var(--primary); }
+/* Hover vào bất kỳ đâu trong thẻ cũng tự chạy marquee tên truyện (trước đây
+   chỉ chạy khi hover đúng vào chữ, nay chạy luôn cùng lúc với hiệu ứng ảnh). */
+.story-card:hover .marquee-title--overflow { text-overflow: clip; }
+.story-card:hover .marquee-title--overflow .marquee-title__inner {
+  animation: marquee-hover var(--marquee-duration, 4s) linear infinite alternate;
+}
+.story-card:hover .story-card__author,
+.story-card:hover .story-card__rating {
+  transform: scale(1.04);
+  transform-origin: left center;
+}
+.story-card__author, .story-card__rating { transition: transform 0.25s ease; }
 .marquee-title {
   display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
@@ -292,7 +332,15 @@ input, select, textarea { font-family: inherit; }
   to { transform: translateX(var(--marquee-shift, -40px)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .marquee-title--overflow:hover .marquee-title__inner { animation: none; }
+  .marquee-title--overflow:hover .marquee-title__inner,
+  .story-card:hover .marquee-title--overflow .marquee-title__inner { animation: none; }
+  .story-card, .story-card:hover,
+  .story-card__cover img, .story-card:hover .story-card__cover img,
+  .story-card__title, .story-card:hover .story-card__title,
+  .story-card__author, .story-card__rating,
+  .story-card:hover .story-card__author, .story-card:hover .story-card__rating {
+    transition: none; transform: none;
+  }
 }
 .story-card__author { color: var(--text-muted); font-size: 12px; margin: 0 0 6px; }
 .story-card__desc { color: var(--text-muted); font-size: 12.5px; margin: 0 0 10px; flex: 1; line-height: 1.5; }

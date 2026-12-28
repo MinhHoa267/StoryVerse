@@ -168,7 +168,7 @@ export default function AdminNewStoryPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={coverUrl} alt="Ảnh bìa đã chọn" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 ) : (
-                  <FiUploadCloud size={28} style={{ opacity: 0.4 }} />
+                  <FiUploadCloud size={28} style={{ opacity: 0.4, color: "var(--text-muted)" }} />
                 )}
               </div>
               <div>
