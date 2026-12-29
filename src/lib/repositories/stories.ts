@@ -153,6 +153,31 @@ export async function listVisibleStories(tx?: Database): Promise<StoryRow[]> {
   return db.query<StoryRow>(`SELECT * FROM stories WHERE NOT is_hidden ORDER BY updated_at DESC`);
 }
 
+export type HotStoryRow = StoryRow & { like_count: number };
+
+// User-requested: Top truyện "hot" nhất cho nền trang đăng nhập — xếp hạng
+// dựa trên CẢ 2 yếu tố: lượt yêu thích (story_likes) VÀ độ mới (created_at),
+// không chỉ riêng 1 trong 2. Công thức: mỗi lượt thích +3 điểm, truyện càng
+// mới thì được cộng thêm tối đa 10 điểm "độ mới" giảm dần tuyến tính trong 30
+// ngày đầu (truyện quá 30 ngày tuổi thì phần này về 0, chỉ còn tính theo thích).
+export async function listHotStories(limit = 5, tx?: Database): Promise<HotStoryRow[]> {
+  const db = await pickConnection(tx);
+  return db.query<HotStoryRow>(
+    `SELECT s.*, COALESCE(l.like_count, 0)::int AS like_count
+     FROM stories s
+     LEFT JOIN (
+       SELECT story_slug, COUNT(*)::int AS like_count FROM story_likes GROUP BY story_slug
+     ) l ON l.story_slug = s.slug
+     WHERE NOT s.is_hidden
+     ORDER BY (
+       COALESCE(l.like_count, 0) * 3
+       + GREATEST(0, 10 - (EXTRACT(EPOCH FROM (now() - s.created_at)) / 86400.0) / 3)
+     ) DESC, s.created_at DESC
+     LIMIT $1`,
+    [limit],
+  );
+}
+
 export async function countChaptersByStoryIds(storyIds: string[], tx?: Database): Promise<Record<string, number>> {
   if (storyIds.length === 0) return {};
   const db = await pickConnection(tx);

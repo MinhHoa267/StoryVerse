@@ -186,6 +186,25 @@ export async function listPublicStoriesController() {
   });
 }
 
+// GET /api/stories/hot — public (dùng cả ở màn hình đăng nhập, TRƯỚC khi có
+// token): top 5 truyện "hot" nhất, xếp theo lượt yêu thích + độ mới (xem công
+// thức ở stories.listHotStories). Trả về gọn, chỉ đủ dữ liệu để vẽ hiệu ứng
+// lật trang trên panel đăng nhập.
+export async function listHotStoriesController() {
+  await stories.ensureMockStoriesSeeded();
+  const rows = await stories.listHotStories(5);
+  return sendJson({
+    items: rows.map((r) => ({
+      slug: r.slug,
+      title: r.title,
+      author: r.author,
+      coverColor: r.cover_color,
+      coverUrl: r.cover_url ?? undefined,
+      likeCount: r.like_count,
+    })),
+  });
+}
+
 // GET /api/stories/[slug] — public: a single real (DB) story WITH its chapters'
 // content, used as a fallback when the slug isn't found in the static mock list.
 // - Chưa từng đồng bộ vào DB -> 404 NOT_FOUND (client rơi về bản mẫu tĩnh).

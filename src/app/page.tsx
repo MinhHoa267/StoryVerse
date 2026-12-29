@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { FaStar } from "react-icons/fa";
 import { FiChevronRight, FiHeadphones, FiTool, FiZap } from "react-icons/fi";
 import { TOKEN_STORAGE_KEY, useUser } from "@/lib/clientAuth";
-import AuthShowcase from "./_components/AuthShowcase";
+import HotStoriesFlipbook from "./_components/HotStoriesFlipbook";
 import MarqueeTitle from "./_components/MarqueeTitle";
 import { SiteNavbar } from "./_components/SiteNavbar";
 import { StoryCover } from "./_components/StoryCover";
@@ -77,7 +77,7 @@ function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
   return (
     <div className="auth-split">
       <div className="auth-split__panel">
-        <AuthShowcase />
+        <HotStoriesFlipbook />
         <div className="auth-split__brand">
           <img src="/logo.svg" alt="" />
           StoryVerse
