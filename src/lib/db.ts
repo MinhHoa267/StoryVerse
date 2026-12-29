@@ -120,6 +120,11 @@ CREATE TABLE IF NOT EXISTS reading_progress (
 );
 -- One progress row per (user, story, kind) — upserted on every update
 CREATE UNIQUE INDEX IF NOT EXISTS uq_reading_progress_user_story_kind ON reading_progress (user_id, story_slug, kind);
+-- User-requested: giữ vị trí đọc NGAY TẠI CHỖ (không chỉ số chương) để F5/mở
+-- lại trang không bị nhảy về đầu (header). Lưu theo TỶ LỆ đã cuộn (0.0–1.0)
+-- thay vì số pixel tuyệt đối — không bị lệch khi đổi cỡ chữ hoặc kích thước
+-- màn hình giữa các lần đọc. Chỉ dùng cho kind='read'.
+ALTER TABLE reading_progress ADD COLUMN IF NOT EXISTS scroll_fraction DOUBLE PRECISION NOT NULL DEFAULT 0;
 
 -- Feature #4: likes on a story's detail page (not to be confused with post_likes below)
 CREATE TABLE IF NOT EXISTS story_likes (
@@ -164,6 +169,15 @@ CREATE TABLE IF NOT EXISTS posts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_posts_status_created ON posts (status, created_at DESC);
+-- User-requested: cho người đăng bài gắn thẻ truyện/tác giả/thể loại đang nói
+-- tới (dropdown ở form đăng bài), để trang Cộng đồng lọc được theo đúng các
+-- tiêu chí này. Đều có thể để trống (bài không nhất thiết phải gắn truyện).
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS story_slug TEXT;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS story_title TEXT;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS story_author TEXT;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS genre TEXT;
+CREATE INDEX IF NOT EXISTS idx_posts_genre ON posts (genre);
+CREATE INDEX IF NOT EXISTS idx_posts_story_author ON posts (story_author);
 
 -- Feature #12: comments on a community post
 CREATE TABLE IF NOT EXISTS post_comments (
@@ -220,6 +234,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_stories_slug ON stories (slug);
 -- thích...) nhưng biến mất khỏi mọi API công khai (GET /api/stories,
 -- GET /api/stories/:slug) — chỉ Admin còn thấy được ở trang Quản lý truyện.
 ALTER TABLE stories ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT FALSE;
+-- User-requested: lượt xem phải THỰC SỰ tăng theo lượt người dùng xem truyện
+-- (trước đây "views" chỉ là chuỗi tĩnh trong mockStories.ts, không bao giờ
+-- đổi — và tệ hơn, 1 khi truyện được đồng bộ vào DB thì bị hard-code hiển thị
+-- "0" vĩnh viễn). Giờ lưu số đếm thật ở đây, tăng dần qua
+-- POST /api/stories/:slug/view mỗi lần người đọc mở trang chi tiết truyện.
+ALTER TABLE stories ADD COLUMN IF NOT EXISTS view_count BIGINT NOT NULL DEFAULT 0;
 
 -- Các chương của 1 truyện trong bảng "stories" ở trên (sắp theo chapter_no)
 CREATE TABLE IF NOT EXISTS story_chapters (

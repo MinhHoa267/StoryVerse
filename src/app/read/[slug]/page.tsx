@@ -80,6 +80,13 @@ function ReadPage() {
   const chapterCount = Number(searchParams.get("chapter") ?? 1);
   // Feature #3: avoid redirecting to saved progress more than once per visit
   const triedRestoreRef = useRef(false);
+  // User-requested: giữ nguyên vị trí đang đọc (không chỉ số chương) khi tải
+  // lại trang — tránh bị nhảy về đầu trang/header mỗi lần F5. Lưu theo TỶ LỆ
+  // đã cuộn (0.0–1.0), không phải số pixel tuyệt đối, để không bị lệch khi
+  // đổi cỡ chữ hoặc màn hình khác nhau giữa các lần đọc.
+  const pendingScrollFractionRef = useRef<number | null>(null);
+  const appliedScrollForChapterRef = useRef<number | null>(null);
+  const scrollSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,15 +123,17 @@ function ReadPage() {
   // Feature #3: resume reading where the user left off, even after reload or
   // re-login on another device. If the URL has no explicit ?chapter=, jump to
   // the last saved chapter; otherwise just record the new chapter as current.
+  const saveProgress = (scrollFraction?: number) => {
+    if (!story) return;
+    fetch(`/api/stories/${story.slug}/progress`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ kind: "read", chapterNo: chapterCount, scrollFraction: scrollFraction ?? 0 }),
+    }).catch(() => {});
+  };
+
   useEffect(() => {
     if (!story || !ready) return;
-    const saveProgress = () => {
-      fetch(`/api/stories/${story.slug}/progress`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ kind: "read", chapterNo: chapterCount }),
-      }).catch(() => {});
-    };
 
     if (!triedRestoreRef.current) {
       triedRestoreRef.current = true;
@@ -132,10 +141,16 @@ function ReadPage() {
         try {
           const res = await fetch(`/api/stories/${story.slug}/progress?kind=read`, { headers: authHeaders() });
           if (res.ok) {
-            const data: { progress: { chapterNo: number } | null } = await res.json();
-            if (data.progress && !hasChapterParam && data.progress.chapterNo !== chapterCount) {
-              router.replace(`/read/${story.slug}?chapter=${data.progress.chapterNo}`);
-              return; // The redirect triggers this effect again for the restored chapter
+            const data: { progress: { chapterNo: number; scrollFraction?: number } | null } = await res.json();
+            if (data.progress) {
+              // Ghi nhớ tỷ lệ cuộn ĐÃ LƯU trước khi làm bất cứ gì khác — kể cả
+              // nếu phải redirect sang đúng chương đã lưu, hiệu ứng khôi phục
+              // cuộn bên dưới (chạy lại sau khi redirect xong) vẫn đọc được.
+              pendingScrollFractionRef.current = data.progress.scrollFraction ?? null;
+              if (!hasChapterParam && data.progress.chapterNo !== chapterCount) {
+                router.replace(`/read/${story.slug}?chapter=${data.progress.chapterNo}`);
+                return; // The redirect triggers this effect again for the restored chapter
+              }
             }
           }
         } catch {
@@ -146,9 +161,46 @@ function ReadPage() {
       })();
       return;
     }
-    // Save progress whenever the chapter being viewed changes afterwards
+    // Save progress whenever the chapter being viewed changes afterwards (new
+    // chapter -> bắt đầu lại từ đầu trang là đúng, nên không truyền scrollFraction)
     saveProgress();
   }, [story, ready, chapterCount, hasChapterParam, router]);
+
+  // Khôi phục đúng vị trí đã cuộn (nếu có) MỘT LẦN cho mỗi chương — đợi 1 khung
+  // hình để nội dung chương kịp render xong (đo đúng scrollHeight thật).
+  useEffect(() => {
+    if (!story) return;
+    if (appliedScrollForChapterRef.current === chapterCount) return;
+    appliedScrollForChapterRef.current = chapterCount;
+    const fraction = pendingScrollFractionRef.current;
+    pendingScrollFractionRef.current = null;
+    if (!fraction || fraction <= 0) return;
+    const raf = requestAnimationFrame(() => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max > 0) window.scrollTo({ top: fraction * max, behavior: "auto" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [story, chapterCount]);
+
+  // Tự lưu lại vị trí cuộn mỗi khi người đọc dừng cuộn ~700ms (debounce — không
+  // gọi API liên tục theo từng pixel cuộn qua).
+  useEffect(() => {
+    if (!story || !ready) return;
+    const onScroll = () => {
+      if (scrollSaveTimerRef.current) clearTimeout(scrollSaveTimerRef.current);
+      scrollSaveTimerRef.current = setTimeout(() => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const fraction = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        saveProgress(fraction);
+      }, 700);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (scrollSaveTimerRef.current) clearTimeout(scrollSaveTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- saveProgress đọc story/chapterCount mới nhất qua closure mỗi lần effect này chạy lại (deps đã liệt kê đủ để re-subscribe đúng lúc)
+  }, [story, ready, chapterCount]);
 
   if (loading || !ready || !dbStoryChecked) return <div className="loading-screen">Đang tải…</div>;
   if (!story) return notFound();

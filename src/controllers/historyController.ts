@@ -15,6 +15,7 @@ export async function listHistoryController(_req: Request, { auth }: RouteArgs) 
       kind: r.kind,
       chapterNo: r.chapter_no,
       positionSeconds: Number(r.position_seconds),
+      scrollFraction: r.scroll_fraction,
       voice: r.voice,
       updatedAt: r.updated_at,
     })),
@@ -51,6 +52,7 @@ export async function getProgressController(req: Request, { auth, params }: Rout
     progress: {
       chapterNo: row.chapter_no,
       positionSeconds: Number(row.position_seconds),
+      scrollFraction: row.scroll_fraction,
       voice: row.voice,
       updatedAt: row.updated_at,
     },
@@ -63,12 +65,14 @@ export async function saveProgressController(req: Request, { auth, params }: Rou
   const row = await progress.upsertProgress(auth.user.id, decodeURIComponent(params.slug), input.kind, {
     chapterNo: input.chapterNo,
     positionSeconds: input.positionSeconds,
+    scrollFraction: input.scrollFraction,
     voice: input.voice ?? null,
   });
   return sendJson({
     progress: {
       chapterNo: row.chapter_no,
       positionSeconds: Number(row.position_seconds),
+      scrollFraction: row.scroll_fraction,
       voice: row.voice,
       updatedAt: row.updated_at,
     },

@@ -78,9 +78,24 @@ function toStoryShape(row: stories.StoryRow, chapterCount: number): Story {
     coverUrl: row.cover_url ?? undefined,
     rating: 0,
     ratingCount: 0,
-    views: "0",
+    // Bug fix (báo bởi người dùng): trước đây hard-code "0" cho MỌI truyện đã
+    // đồng bộ vào DB, nên lượt xem không bao giờ đổi dù người đọc có xem bao
+    // nhiêu lần — giờ lấy đúng số đếm thật từ cột view_count (tăng dần qua
+    // POST /api/stories/:slug/view, xem incrementStoryViewController bên dưới).
+    views: stories.formatViewCount(row.view_count),
     chapterCount,
   };
+}
+
+// POST /api/stories/:slug/view — public: +1 lượt xem mỗi khi người đọc mở
+// trang chi tiết truyện (xem src/app/stories/[slug]/page.tsx). Đồng bộ trước
+// để chắc chắn truyện mẫu nào cũng có 1 dòng thật trong DB để tăng lên được,
+// kể cả truyện chưa từng được Admin mở trang Quản lý truyện lần nào.
+export async function incrementStoryViewController(slug: string) {
+  await stories.ensureMockStoriesSeeded();
+  const viewCount = await stories.incrementStoryViews(slug);
+  if (viewCount === null) throw notFoundError("Không tìm thấy truyện");
+  return sendJson({ views: stories.formatViewCount(viewCount) });
 }
 
 // GET /api/admin/stories — admin only: list of real (DB) stories for the admin table
@@ -159,6 +174,9 @@ export async function deleteStoryController(_req: Request, { params }: RouteArgs
 // đã được "đồng bộ" vào DB (kể cả đang ẩn) nhằm KHÔNG rơi về bản mẫu tĩnh cũ
 // cho những truyện đó (nếu không, 1 truyện đã ẩn sẽ "sống lại" nhờ bản mẫu).
 export async function listPublicStoriesController() {
+  // Đảm bảo truyện mẫu luôn có dòng thật trong DB để lượt xem hoạt động được
+  // ngay cả khi Admin chưa từng mở trang Quản lý truyện lần nào.
+  await stories.ensureMockStoriesSeeded();
   const allRows = await stories.listStories();
   const visibleRows = allRows.filter((r) => !r.is_hidden);
   const counts = await stories.countChaptersByStoryIds(visibleRows.map((r) => r.id));
@@ -174,6 +192,7 @@ export async function listPublicStoriesController() {
 // - Đã đồng bộ nhưng đang bị Admin "Ẩn" -> 404 STORY_HIDDEN (client KHÔNG
 //   được rơi về bản mẫu tĩnh — truyện phải coi như không tồn tại thật sự).
 export async function getPublicStoryController(slug: string) {
+  await stories.ensureMockStoriesSeeded();
   const row = await stories.findStoryBySlug(slug);
   if (!row) throw notFoundError("Không tìm thấy truyện");
   if (row.is_hidden) throw new AppError(404, "STORY_HIDDEN", "Truyện đã bị ẩn");

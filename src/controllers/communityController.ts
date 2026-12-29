@@ -10,19 +10,42 @@ import * as postLikes from "@/lib/repositories/postLikes";
 import * as postComments from "@/lib/repositories/postComments";
 import type { RouteArgs } from "@/lib/guard";
 
-// GET /api/community/posts
-export async function listCommunityFeedController(_req: Request, { auth }: RouteArgs) {
-  const [feed, mine] = await Promise.all([posts.listApprovedPosts(), posts.listPostsByUser(auth.user.id)]);
+function toFeedItem(p: posts.ApprovedPostRow) {
+  return {
+    id: p.id,
+    content: p.content,
+    imageUrl: p.image_url,
+    displayName: p.display_name,
+    likeCount: p.like_count,
+    commentCount: p.comment_count,
+    storySlug: p.story_slug,
+    storyTitle: p.story_title,
+    storyAuthor: p.story_author,
+    genre: p.genre,
+    createdAt: p.created_at,
+  };
+}
+
+// GET /api/community/posts?limit=&offset=&genre=&storyTitle=&author=
+// Phân trang kiểu "Xem thêm" (mặc định 5 bài/lần) + lọc theo thể loại/tên
+// truyện/tác giả + Top 5 bài được yêu thích nhất (ưu tiên hiện trước).
+export async function listCommunityFeedController(req: Request, { auth }: RouteArgs) {
+  const url = new URL(req.url);
+  const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit")) || 5));
+  const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+  const genre = url.searchParams.get("genre") ?? undefined;
+  const storyTitle = url.searchParams.get("storyTitle") ?? undefined;
+  const author = url.searchParams.get("author") ?? undefined;
+
+  const [{ rows: feed, hasMore }, top, mine] = await Promise.all([
+    posts.listApprovedPosts({ limit, offset, genre, storyTitle, author }),
+    posts.listTopApprovedPosts(5),
+    posts.listPostsByUser(auth.user.id),
+  ]);
   return sendJson({
-    feed: feed.map((p) => ({
-      id: p.id,
-      content: p.content,
-      imageUrl: p.image_url,
-      displayName: p.display_name,
-      likeCount: p.like_count,
-      commentCount: p.comment_count,
-      createdAt: p.created_at,
-    })),
+    feed: feed.map(toFeedItem),
+    hasMore,
+    top: top.map(toFeedItem),
     myPosts: mine.map((p) => ({
       id: p.id,
       content: p.content,
@@ -38,9 +61,24 @@ export async function createPostController(req: Request, { auth }: RouteArgs) {
   const input = validateData(createPostSchema, await readJson(req));
   // Only an image needs moderation; plain text goes live immediately
   const status = input.imageUrl ? "pending" : "approved";
-  const row = await posts.createPost(auth.user.id, input.content, input.imageUrl ?? null, status);
+  const row = await posts.createPost(auth.user.id, input.content, input.imageUrl ?? null, status, {
+    storySlug: input.storySlug,
+    storyTitle: input.storyTitle,
+    storyAuthor: input.storyAuthor,
+    genre: input.genre,
+  });
   return sendJson(
-    { id: row.id, content: row.content, imageUrl: row.image_url, status: row.status, createdAt: row.created_at },
+    {
+      id: row.id,
+      content: row.content,
+      imageUrl: row.image_url,
+      status: row.status,
+      storySlug: row.story_slug,
+      storyTitle: row.story_title,
+      storyAuthor: row.story_author,
+      genre: row.genre,
+      createdAt: row.created_at,
+    },
     201,
   );
 }

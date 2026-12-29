@@ -12,10 +12,15 @@
 // approves it in /admin/cong-close (feature #12's moderation requirement).
 import { useEffect, useRef, useState } from "react";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
-import { FiFlag, FiMessageCircle, FiPaperclip } from "react-icons/fi";
+import { FiFlag, FiMessageCircle, FiPaperclip, FiTrendingUp } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
+import { GENRE_OPTIONS } from "@/lib/mockStories";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { Spinner } from "../_components/Spinner";
+import { useAllStories } from "../_components/useAllStories";
+
+const PAGE_SIZE = 5;
+const ALL = "Tất cả";
 
 function authHeaders(): HeadersInit {
   const token = getToken();
@@ -29,6 +34,10 @@ interface FeedPost {
   displayName: string;
   likeCount: number;
   commentCount: number;
+  storySlug: string | null;
+  storyTitle: string | null;
+  storyAuthor: string | null;
+  genre: string | null;
   createdAt: string;
 }
 
@@ -70,12 +79,34 @@ function formatRelativeTime(iso: string): string {
 
 export default function CommunityPage() {
   const { loading, user, logout, ready } = useRequireAuth();
+  const { stories: allStories } = useAllStories();
   const [tab, setTab] = useState<"feed" | "mine">("feed");
 
   const [feed, setFeed] = useState<FeedPost[] | null>(null);
+  const [topPosts, setTopPosts] = useState<FeedPost[] | null>(null);
   const [myPosts, setMyPosts] = useState<MyPost[] | null>(null);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set()); // optimistic, this session only
   const [likeBusy, setLikeBusy] = useState<string | null>(null);
+
+  // User-requested: bộ lọc theo thể loại / tên truyện / tác giả cho bảng tin
+  const [filterGenre, setFilterGenre] = useState(ALL);
+  const [filterStoryTitle, setFilterStoryTitle] = useState(ALL);
+  const [filterAuthor, setFilterAuthor] = useState(ALL);
+  // User-requested: phân trang "Xem thêm" — mỗi lần hiện thêm 5 bài. Dùng thêm
+  // 1 ref vì vòng polling nền (interval) được tạo 1 lần cho mỗi lần đổi bộ lọc
+  // — nếu đọc thẳng state "visibleCount" trong closure cũ, mỗi lần polling sẽ
+  // vô tình thu nhỏ lại danh sách về đúng lúc interval được tạo (ghi đè mất
+  // phần vừa "Xem thêm"). Đọc qua ref để luôn lấy đúng số lượng mới nhất.
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const visibleCountRef = useRef(PAGE_SIZE);
+  useEffect(() => {
+    visibleCountRef.current = visibleCount;
+  }, [visibleCount]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const storyTitleOptions = Array.from(new Set(allStories.map((s) => s.title))).sort();
+  const authorOptions = Array.from(new Set(allStories.map((s) => s.author))).sort();
 
   // Composer
   const [content, setContent] = useState("");
@@ -83,6 +114,11 @@ export default function CommunityPage() {
   const [uploading, setUploading] = useState(false);
   const [posting, setPosting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // User-requested: dropdown chọn tên tác phẩm / tác giả / thể loại khi đăng bài
+  const [postStorySlug, setPostStorySlug] = useState("");
+  const [postStoryAuthor, setPostStoryAuthor] = useState("");
+  const [postGenre, setPostGenre] = useState("");
+  const [authorTouched, setAuthorTouched] = useState(false);
 
   // Comments (expanded per post)
   const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
@@ -90,24 +126,57 @@ export default function CommunityPage() {
   const [newComment, setNewComment] = useState<Record<string, string>>({});
   const [commentBusy, setCommentBusy] = useState<string | null>(null);
 
-  const loadPosts = async () => {
-    const res = await fetch("/api/community/posts", { headers: authHeaders() });
+// Xây query string lọc theo thể loại/tên truyện/tác giả cho GET /api/community/posts
+  const buildQuery = (limit: number) => {
+    const params = new URLSearchParams({ limit: String(limit), offset: "0" });
+    if (filterGenre !== ALL) params.set("genre", filterGenre);
+    if (filterStoryTitle !== ALL) params.set("storyTitle", filterStoryTitle);
+    if (filterAuthor !== ALL) params.set("author", filterAuthor);
+    return params.toString();
+  };
+
+  // reset=true: bộ lọc vừa đổi hoặc tải lần đầu → quay về trang 1 (5 bài).
+  // reset=false (polling nền): giữ nguyên số bài đang hiển thị, chỉ làm mới nội dung.
+  const loadPosts = async (reset: boolean) => {
+    const limit = reset ? PAGE_SIZE : visibleCountRef.current;
+    const res = await fetch(`/api/community/posts?${buildQuery(limit)}`, { headers: authHeaders() });
     if (res.ok) {
       const data = await res.json();
       setFeed(data.feed);
+      setTopPosts(data.top);
       setMyPosts(data.myPosts);
+      setHasMore(data.hasMore);
+      if (reset) setVisibleCount(PAGE_SIZE);
+    }
+  };
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const nextLimit = visibleCount + PAGE_SIZE;
+      const res = await fetch(`/api/community/posts?${buildQuery(nextLimit)}`, { headers: authHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        setFeed(data.feed);
+        setHasMore(data.hasMore);
+        setVisibleCount(nextLimit);
+      }
+    } finally {
+      setLoadingMore(false);
     }
   };
 
   // Feature #12 "đồng bộ": poll the feed periodically so new posts/comments
   // from other users (or admin moderation decisions) show up without a reload.
+  // Đổi bộ lọc (thể loại/tên truyện/tác giả) cũng chạy lại từ đây — tải lại từ
+  // trang 1 với bộ lọc mới và lập lịch polling theo đúng bộ lọc đó.
   useEffect(() => {
     if (!ready) return;
-    loadPosts();
-    const id = setInterval(loadPosts, 8000);
+    loadPosts(true);
+    const id = setInterval(() => loadPosts(false), 8000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+  }, [ready, filterGenre, filterStoryTitle, filterAuthor]);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
   const initial = user!.displayName.trim()[0]?.toUpperCase() ?? "?";
@@ -130,6 +199,18 @@ export default function CommunityPage() {
     }
   };
 
+  const selectedPostStory = allStories.find((s) => s.slug === postStorySlug);
+
+  // Chọn "Tên tác phẩm" thì tự điền luôn "Tác giả" tương ứng cho tiện — trừ
+  // khi người đăng đã tự tay sửa ô tác giả (authorTouched) thì không ghi đè.
+  const handlePickPostStory = (slug: string) => {
+    setPostStorySlug(slug);
+    if (!authorTouched) {
+      const story = allStories.find((s) => s.slug === slug);
+      setPostStoryAuthor(story?.author ?? "");
+    }
+  };
+
   const submitPost = async () => {
     if (!content.trim()) return;
     setPosting(true);
@@ -137,12 +218,23 @@ export default function CommunityPage() {
       const res = await fetch("/api/community/posts", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ content: content.trim(), imageUrl: imageUrl ?? undefined }),
+        body: JSON.stringify({
+          content: content.trim(),
+          imageUrl: imageUrl ?? undefined,
+          storySlug: postStorySlug || undefined,
+          storyTitle: selectedPostStory?.title || undefined,
+          storyAuthor: postStoryAuthor || undefined,
+          genre: postGenre || undefined,
+        }),
       });
       if (res.ok) {
         setContent("");
         setImageUrl(null);
-        await loadPosts();
+        setPostStorySlug("");
+        setPostStoryAuthor("");
+        setPostGenre("");
+        setAuthorTouched(false);
+        await loadPosts(true);
       }
     } finally {
       setPosting(false);
@@ -206,6 +298,65 @@ export default function CommunityPage() {
     }
   };
 
+  const renderPostTags = (b: FeedPost) =>
+    (b.storyTitle || b.genre) && (
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "4px 0 8px" }}>
+        {b.storyTitle && <span className="badge badge--success">📖 {b.storyTitle}</span>}
+        {b.storyAuthor && <span className="badge badge--success">✍️ {b.storyAuthor}</span>}
+        {b.genre && <span className="badge badge--warning">{b.genre}</span>}
+      </div>
+    );
+
+  const renderPostCard = (b: FeedPost) => (
+    <div className="post-card" key={b.id}>
+      <div className="post-card__head">
+        <div className="avatar">{b.displayName[0]?.toUpperCase()}</div>
+        <div>
+          <strong>{b.displayName}</strong>
+          <div>
+            <span>{formatRelativeTime(b.createdAt)}</span>
+          </div>
+        </div>
+      </div>
+      {renderPostTags(b)}
+      <p className="post-card__body">{b.content}</p>
+      {b.imageUrl && (
+        <img src={b.imageUrl} alt="" style={{ maxWidth: "100%", borderRadius: "var(--radius-sm)", marginBottom: 10 }} />
+      )}
+      <div className="post-card__footer">
+        <button className="link" onClick={() => toggleLike(b.id)} disabled={likeBusy === b.id}>
+          {likeBusy === b.id ? <Spinner /> : likedIds.has(b.id) ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />} {b.likeCount} Thích
+        </button>
+        <button className="link" onClick={() => toggleComments(b.id)}>
+          <FiMessageCircle aria-hidden="true" /> {b.commentCount} Bình luận
+        </button>
+        <span><FiFlag aria-hidden="true" /> Báo cáo</span>
+      </div>
+
+      {openComments[b.id] && (
+        <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+          {(comments[b.id] ?? []).map((c) => (
+            <div key={c.id} style={{ fontSize: 13, marginBottom: 8 }}>
+              <strong>{c.displayName}:</strong> {c.content}
+            </div>
+          ))}
+          <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+            <input
+              placeholder="Viết bình luận…"
+              value={newComment[b.id] ?? ""}
+              onChange={(e) => setNewComment((prev) => ({ ...prev, [b.id]: e.target.value }))}
+              onKeyDown={(e) => e.key === "Enter" && submitComment(b.id)}
+              style={{ flex: 1, padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}
+            />
+            <button className="btn btn--sm" onClick={() => submitComment(b.id)} disabled={commentBusy === b.id}>
+              {commentBusy === b.id ? <Spinner /> : "Gửi"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="page">
       <SiteNavbar user={user!} active="community" onLogout={logout} />
@@ -222,6 +373,51 @@ export default function CommunityPage() {
                   onKeyDown={(e) => e.key === "Enter" && submitPost()}
                 />
               </div>
+
+              {/* User-requested: cho người đăng chọn tên tác phẩm / tác giả / thể
+                  loại mà bài viết đang nói tới — mỗi ô đều có thể để trống. */}
+              <div className="composer__tags" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
+                <select
+                  value={postStorySlug}
+                  onChange={(e) => handlePickPostStory(e.target.value)}
+                  style={{ padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}
+                >
+                  <option value="">Tên tác phẩm (tuỳ chọn)</option>
+                  {allStories.map((s) => (
+                    <option key={s.slug} value={s.slug}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={postStoryAuthor}
+                  onChange={(e) => {
+                    setAuthorTouched(true);
+                    setPostStoryAuthor(e.target.value);
+                  }}
+                  style={{ padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}
+                >
+                  <option value="">Tác giả (tuỳ chọn)</option>
+                  {authorOptions.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={postGenre}
+                  onChange={(e) => setPostGenre(e.target.value)}
+                  style={{ padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}
+                >
+                  <option value="">Thể loại (tuỳ chọn)</option>
+                  {GENRE_OPTIONS.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {imageUrl && (
                 <div style={{ margin: "10px 0" }}>
                   <img src={imageUrl} alt="Ảnh đính kèm" style={{ maxHeight: 160, borderRadius: "var(--radius-sm)" }} />
@@ -247,6 +443,29 @@ export default function CommunityPage() {
               </div>
             </div>
 
+            {/* User-requested: Top 5 bài viết được yêu thích nhất (thích + bình
+                luận), ưu tiên hiện trước — khu riêng phía trên bảng tin thường. */}
+            {tab === "feed" && topPosts !== null && topPosts.length > 0 && (
+              <div className="side-card" style={{ marginBottom: 16 }}>
+                <h4><FiTrendingUp aria-hidden="true" /> Top bài viết nổi bật</h4>
+                {topPosts.map((b, i) => (
+                  <div key={b.id} style={{ display: "flex", gap: 8, alignItems: "baseline", padding: "6px 0", borderBottom: i < topPosts.length - 1 ? "1px solid var(--border)" : undefined }}>
+                    <strong style={{ color: "var(--text-faint)" }}>#{i + 1}</strong>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 13 }}>
+                        <strong>{b.displayName}</strong>: {b.content.slice(0, 80)}
+                        {b.content.length > 80 ? "…" : ""}
+                      </div>
+                      <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                        <FaHeart aria-hidden="true" /> {b.likeCount} · <FiMessageCircle aria-hidden="true" /> {b.commentCount}
+                        {b.storyTitle ? ` · 📖 ${b.storyTitle}` : ""}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="chip-tabs">
               <button className={`chip-tab ${tab === "feed" ? "active" : ""}`} onClick={() => setTab("feed")}>
                 Bảng tin
@@ -258,56 +477,38 @@ export default function CommunityPage() {
 
             {tab === "feed" && (
               <>
-                {feed === null && <p style={{ color: "var(--text-muted)" }}>Đang tải bảng tin…</p>}
-                {feed?.length === 0 && <p style={{ color: "var(--text-muted)" }}>Chưa có bài đăng nào.</p>}
-                {feed?.map((b) => (
-                  <div className="post-card" key={b.id}>
-                    <div className="post-card__head">
-                      <div className="avatar">{b.displayName[0]?.toUpperCase()}</div>
-                      <div>
-                        <strong>{b.displayName}</strong>
-                        <div>
-                          <span>{formatRelativeTime(b.createdAt)}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <p className="post-card__body">{b.content}</p>
-                    {b.imageUrl && (
-                      <img src={b.imageUrl} alt="" style={{ maxWidth: "100%", borderRadius: "var(--radius-sm)", marginBottom: 10 }} />
-                    )}
-                    <div className="post-card__footer">
-                      <button className="link" onClick={() => toggleLike(b.id)} disabled={likeBusy === b.id}>
-                        {likeBusy === b.id ? <Spinner /> : likedIds.has(b.id) ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />} {b.likeCount} Thích
-                      </button>
-                      <button className="link" onClick={() => toggleComments(b.id)}>
-                        <FiMessageCircle aria-hidden="true" /> {b.commentCount} Bình luận
-                      </button>
-                      <span><FiFlag aria-hidden="true" /> Báo cáo</span>
-                    </div>
+                {/* User-requested: bộ lọc theo thể loại / tên truyện / tác giả */}
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
+                  <select value={filterGenre} onChange={(e) => setFilterGenre(e.target.value)} style={{ padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}>
+                    <option value={ALL}>Tất cả thể loại</option>
+                    {GENRE_OPTIONS.map((g) => (
+                      <option key={g} value={g}>{g}</option>
+                    ))}
+                  </select>
+                  <select value={filterStoryTitle} onChange={(e) => setFilterStoryTitle(e.target.value)} style={{ padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}>
+                    <option value={ALL}>Tất cả truyện</option>
+                    {storyTitleOptions.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                  <select value={filterAuthor} onChange={(e) => setFilterAuthor(e.target.value)} style={{ padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}>
+                    <option value={ALL}>Tất cả tác giả</option>
+                    {authorOptions.map((a) => (
+                      <option key={a} value={a}>{a}</option>
+                    ))}
+                  </select>
+                </div>
 
-                    {openComments[b.id] && (
-                      <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
-                        {(comments[b.id] ?? []).map((c) => (
-                          <div key={c.id} style={{ fontSize: 13, marginBottom: 8 }}>
-                            <strong>{c.displayName}:</strong> {c.content}
-                          </div>
-                        ))}
-                        <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                          <input
-                            placeholder="Viết bình luận…"
-                            value={newComment[b.id] ?? ""}
-                            onChange={(e) => setNewComment((prev) => ({ ...prev, [b.id]: e.target.value }))}
-                            onKeyDown={(e) => e.key === "Enter" && submitComment(b.id)}
-                            style={{ flex: 1, padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}
-                          />
-                          <button className="btn btn--sm" onClick={() => submitComment(b.id)} disabled={commentBusy === b.id}>
-                            {commentBusy === b.id ? <Spinner /> : "Gửi"}
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                {feed === null && <p style={{ color: "var(--text-muted)" }}>Đang tải bảng tin…</p>}
+                {feed?.length === 0 && <p style={{ color: "var(--text-muted)" }}>Chưa có bài đăng nào phù hợp.</p>}
+                {feed?.map((b) => renderPostCard(b))}
+                {hasMore && (
+                  <div style={{ textAlign: "center", margin: "16px 0" }}>
+                    <button className="btn btn--sm" onClick={loadMore} disabled={loadingMore}>
+                      {loadingMore ? <Spinner /> : "Xem thêm"}
+                    </button>
                   </div>
-                ))}
+                )}
               </>
             )}
 

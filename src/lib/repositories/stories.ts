@@ -3,6 +3,9 @@
 // nằm trong src/lib/mockStories.ts). Xem src/lib/db.ts để biết cấu trúc bảng.
 import { randomUUID } from "node:crypto";
 import { pickConnection, isUuid, type Database } from "../db";
+import { parseViewCountString, formatViewCount } from "../mockStories";
+
+export { formatViewCount };
 
 export interface StoryRow {
   id: string;
@@ -16,6 +19,7 @@ export interface StoryRow {
   cover_url: string | null;
   cover_color: string;
   is_hidden: boolean;
+  view_count: number;
   created_by: string | null;
   created_at: Date;
   updated_at: Date;
@@ -54,6 +58,17 @@ function slugify(title: string): string {
 
 // Một vài màu nền giả lập xoay vòng, dùng khi admin không tải ảnh bìa lên
 const FALLBACK_COVER_COLORS = ["#a5b4fc", "#f9a8d4", "#86efac", "#fcd34d", "#93c5fd", "#fca5a5", "#c4b5fd"];
+
+// Tăng lượt xem 1 truyện lên 1 (gọi mỗi khi người đọc mở trang chi tiết
+// truyện). Trả về view_count mới, hoặc null nếu không tìm thấy slug.
+export async function incrementStoryViews(slug: string, tx?: Database): Promise<number | null> {
+  const db = await pickConnection(tx);
+  const rows = await db.query<{ view_count: number }>(
+    `UPDATE stories SET view_count = view_count + 1 WHERE slug = $1 RETURNING view_count`,
+    [slug],
+  );
+  return rows[0]?.view_count ?? null;
+}
 
 export async function generateUniqueSlug(title: string, tx?: Database): Promise<string> {
   const db = await pickConnection(tx);
@@ -293,6 +308,16 @@ export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
        WHERE slug = $2 AND updated_at = created_at AND created_at > $1`,
       [backdatedAt, slug],
     );
+    // Bug fix (báo bởi người dùng): "lượt xem" từng bị hard-code hiển thị "0"
+    // cho MỌI truyện đã đồng bộ vào DB (xem toStoryShape trước đây), nên các
+    // truyện mẫu đã đồng bộ ở lượt chạy trước đang có view_count=0 thật trong
+    // DB dù mockStories.ts có số liệu mẫu (vd "12,4k"). Backfill lại — nhưng
+    // CHỈ khi còn đúng 0 (chưa có lượt xem thật nào cộng vào), để không bao
+    // giờ đè lên lượt xem thật đã tích lũy từ khi hiển thị đúng trở lại.
+    const seedViews = parseViewCountString(STORY_LIST[mockIndex].views);
+    if (seedViews > 0) {
+      await db.query(`UPDATE stories SET view_count = $1 WHERE slug = $2 AND view_count = 0`, [seedViews, slug]);
+    }
   }
 
   if (pending.length === 0) return; // Không còn truyện mẫu nào cần chèn mới
@@ -313,8 +338,8 @@ export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
     await db.transaction(async (t) => {
       const storyId = randomUUID();
       const inserted = await t.query<{ id: string }>(
-        `INSERT INTO stories (id, slug, title, author, genres, status, short_description, description, cover_url, cover_color, created_by, created_at, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,$11,$11)
+        `INSERT INTO stories (id, slug, title, author, genres, status, short_description, description, cover_url, cover_color, created_by, created_at, updated_at, view_count)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,$11,$11,$12)
          ON CONFLICT (slug) DO NOTHING
          RETURNING id`,
         [
@@ -329,6 +354,7 @@ export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
           null, // cover_url: để trống -> StoryCover tự rơi về /covers/<slug>.png như trước giờ
           mock.coverColor,
           backdatedAt,
+          parseViewCountString(mock.views), // Seed lượt xem ban đầu từ số liệu mẫu, thay vì bắt đầu lại từ 0
         ],
       );
       // ON CONFLICT DO NOTHING -> không RETURNING gì nếu 1 lượt gọi song song

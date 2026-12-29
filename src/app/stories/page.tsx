@@ -10,6 +10,7 @@ import MarqueeTitle from "../_components/MarqueeTitle";
 import { SiteNavbar } from "../_components/SiteNavbar";
 import { StoryCover } from "../_components/StoryCover";
 import { useAllStories } from "../_components/useAllStories";
+import { parseViewCountString } from "@/lib/mockStories";
 
 const SORT_OPTIONS = ["Mới nhất", "Phổ biến", "Đánh giá"] as const;
 
@@ -45,7 +46,11 @@ function StoriesPage() {
       const matchesGenre = genres === "Tất cả" || t.genres.includes(genres);
       return matchesKeyword && matchesGenre;
     });
-    if (sortBy === "Phổ biến") result = [...result].sort((a, b) => parseFloat(b.views) - parseFloat(a.views));
+    // Bug fix: "views" là chuỗi kiểu "12,4k" — parseFloat() hiểu sai dấu phẩy
+    // (dừng lại ở "12", bỏ qua "4k"), khiến "12,4k" bị coi là nhỏ hơn "950".
+    // Dùng parseViewCountString() để so đúng số lượt xem thật.
+    if (sortBy === "Phổ biến")
+      result = [...result].sort((a, b) => parseViewCountString(b.views) - parseViewCountString(a.views));
     if (sortBy === "Đánh giá") result = [...result].sort((a, b) => b.rating - a.rating);
     return result;
   }, [stories, keyword, genres, sortBy]);

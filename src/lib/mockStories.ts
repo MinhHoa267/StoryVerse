@@ -22,6 +22,28 @@ export const GENRE_OPTIONS = [
   "Quân sự",
 ];
 
+// Dùng chung (client + server) để đổi qua lại giữa số đếm thật và chuỗi hiển
+// thị kiểu Việt Nam "12,4k" mockStories.ts đang dùng cho field "views". Đặt ở
+// đây (không phải repositories/stories.ts) vì file đó import "../db" (chỉ
+// chạy được ở server) — còn 2 hàm này cần dùng được cả ở client (vd sort
+// "Phổ biến" ở trang Danh sách truyện).
+export function parseViewCountString(s: string): number {
+  const trimmed = s.trim().toLowerCase();
+  const kMatch = trimmed.match(/^([\d.,]+)\s*k$/);
+  if (kMatch) {
+    const num = parseFloat(kMatch[1].replace(",", "."));
+    return Number.isFinite(num) ? Math.round(num * 1000) : 0;
+  }
+  const digitsOnly = trimmed.replace(/[^\d]/g, "");
+  return digitsOnly ? parseInt(digitsOnly, 10) : 0;
+}
+
+export function formatViewCount(n: number): string {
+  if (n < 1000) return String(n);
+  const thousands = Math.round((n / 1000) * 10) / 10;
+  return `${thousands.toFixed(1).replace(".", ",")}k`;
+}
+
 export interface Story {
   slug: string;
   title: string;

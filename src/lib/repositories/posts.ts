@@ -11,7 +11,18 @@ export interface PostRow {
   content: string;
   image_url: string | null;
   status: PostStatus;
+  story_slug: string | null;
+  story_title: string | null;
+  story_author: string | null;
+  genre: string | null;
   created_at: Date;
+}
+
+export interface NewPostInput {
+  storySlug?: string | null;
+  storyTitle?: string | null;
+  storyAuthor?: string | null;
+  genre?: string | null;
 }
 
 export async function createPost(
@@ -21,30 +32,94 @@ export async function createPost(
   // A post with an image starts "pending" until an admin approves it; a
   // text-only post is auto-approved and shows up immediately.
   status: PostStatus,
+  tags: NewPostInput = {},
   tx?: Database,
 ): Promise<PostRow> {
   const db = await pickConnection(tx);
   const rows = await db.query<PostRow>(
-    `INSERT INTO posts (id, user_id, content, image_url, status) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-    [randomUUID(), userId, content, imageUrl, status],
+    `INSERT INTO posts (id, user_id, content, image_url, status, story_slug, story_title, story_author, genre)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+    [
+      randomUUID(),
+      userId,
+      content,
+      imageUrl,
+      status,
+      tags.storySlug ?? null,
+      tags.storyTitle ?? null,
+      tags.storyAuthor ?? null,
+      tags.genre ?? null,
+    ],
   );
   return rows[0];
 }
 
-// Public feed: only approved posts, newest first, with the author's display name + like/comment counts
+export type ApprovedPostRow = PostRow & { display_name: string; like_count: number; comment_count: number };
+
+export interface PostFeedFilters {
+  genre?: string;
+  storyTitle?: string; // so khớp gần đúng (ILIKE), không cần gõ chính xác 100%
+  author?: string; // so khớp gần đúng (ILIKE) trên story_author
+}
+
+// Public feed: only approved posts, newest first, with the author's display
+// name + like/comment counts — hỗ trợ lọc theo thể loại/tên truyện/tác giả và
+// phân trang kiểu "Xem thêm" (limit/offset). Lấy dư 1 dòng để biết còn trang
+// sau hay không mà không cần 1 câu COUNT(*) riêng.
 export async function listApprovedPosts(
+  opts: { limit: number; offset: number } & PostFeedFilters,
   tx?: Database,
-): Promise<(PostRow & { display_name: string; like_count: number; comment_count: number })[]> {
+): Promise<{ rows: ApprovedPostRow[]; hasMore: boolean }> {
   const db = await pickConnection(tx);
-  return db.query(
+  const conditions: string[] = [`p.status = 'approved'`];
+  const params: unknown[] = [];
+  if (opts.genre && opts.genre !== "Tất cả") {
+    params.push(opts.genre);
+    conditions.push(`p.genre = $${params.length}`);
+  }
+  if (opts.storyTitle && opts.storyTitle !== "Tất cả") {
+    params.push(`%${opts.storyTitle}%`);
+    conditions.push(`p.story_title ILIKE $${params.length}`);
+  }
+  if (opts.author && opts.author !== "Tất cả") {
+    params.push(`%${opts.author}%`);
+    conditions.push(`p.story_author ILIKE $${params.length}`);
+  }
+  const limitPlusOne = opts.limit + 1;
+  params.push(limitPlusOne, opts.offset);
+  const rows = await db.query<ApprovedPostRow>(
+    `SELECT p.*, u.display_name,
+            (SELECT COUNT(*)::int FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
+            (SELECT COUNT(*)::int FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count
+     FROM posts p
+     JOIN users u ON u.id = p.user_id
+     WHERE ${conditions.join(" AND ")}
+     ORDER BY p.created_at DESC
+     LIMIT $${params.length - 1} OFFSET $${params.length}`,
+    params,
+  );
+  const hasMore = rows.length > opts.limit;
+  return { rows: hasMore ? rows.slice(0, opts.limit) : rows, hasMore };
+}
+
+// User-requested: Top 5 bài viết được yêu thích nhất — đánh giá dựa trên
+// (số lượt thích + số bình luận), ưu tiên hiện trước (hiển thị ở 1 khu riêng
+// phía trên bảng tin thường, xem community/page.tsx).
+export async function listTopApprovedPosts(
+  limit = 5,
+  tx?: Database,
+): Promise<ApprovedPostRow[]> {
+  const db = await pickConnection(tx);
+  return db.query<ApprovedPostRow>(
     `SELECT p.*, u.display_name,
             (SELECT COUNT(*)::int FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
             (SELECT COUNT(*)::int FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count
      FROM posts p
      JOIN users u ON u.id = p.user_id
      WHERE p.status = 'approved'
-     ORDER BY p.created_at DESC
-     LIMIT 100`,
+     ORDER BY (like_count + comment_count) DESC, p.created_at DESC
+     LIMIT $1`,
+    [limit],
   );
 }
 

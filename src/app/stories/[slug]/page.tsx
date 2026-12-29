@@ -5,7 +5,7 @@
 // now wired to the real DB-backed endpoints added for feature #4 and #10.
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FaHeart, FaRegHeart, FaRegStar, FaStar } from "react-icons/fa";
 import { FiPlay } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
@@ -88,6 +88,29 @@ export default function StoryDetailPage() {
   // Bug fix: "Đọc tiếp" previously always linked to chapter 1 — now it resumes
   // from the reader's last saved reading progress for this story, if any.
   const [resumeChapter, setResumeChapter] = useState(1);
+
+  // User-requested: lượt xem phải TĂNG THẬT mỗi khi có người mở trang chi
+  // tiết truyện (trước đây "views" là số liệu mẫu cố định, không bao giờ đổi).
+  // Gọi 1 lần cho mỗi lượt xem thật (viewedSlugRef chặn gọi trùng do React
+  // Strict Mode ở dev chạy effect 2 lần) và hiển thị ngay số mới server trả về
+  // mà không cần tải lại cả trang.
+  const [liveViews, setLiveViews] = useState<string | null>(null);
+  const viewedSlugRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!story || viewedSlugRef.current === story.slug) return;
+    viewedSlugRef.current = story.slug;
+    (async () => {
+      try {
+        const res = await fetch(`/api/stories/${story.slug}/view`, { method: "POST" });
+        if (res.ok) {
+          const d: { views: string } = await res.json();
+          setLiveViews(d.views);
+        }
+      } catch {
+        // Lượt xem chỉ là số liệu hiển thị — lỗi mạng ở đây không cần chặn trang
+      }
+    })();
+  }, [story]);
 
   useEffect(() => {
     if (!story || !ready) return;
@@ -236,7 +259,7 @@ export default function StoryDetailPage() {
               ))}
             </div>
             <p className="meta">
-              <FaStar aria-hidden="true" /> {displayRating.toFixed(1)} ({displayRatingCount.toLocaleString("vi-VN")} đánh giá) · {story.views}{" "}
+              <FaStar aria-hidden="true" /> {displayRating.toFixed(1)} ({displayRatingCount.toLocaleString("vi-VN")} đánh giá) · {liveViews ?? story.views}{" "}
               lượt xem · {story.chapterCount} chương
               {!loadingSocial && (
                 <>

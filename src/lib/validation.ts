@@ -79,6 +79,7 @@ export const saveProgressSchema = z.object({
   kind: z.enum(["read", "listen"]),
   chapterNo: z.coerce.number().int().min(1),
   positionSeconds: z.coerce.number().min(0).optional(),
+  scrollFraction: z.coerce.number().min(0).max(1).optional(),
   voice: z.string().trim().max(50).optional(),
 });
 
@@ -113,6 +114,12 @@ export const createStorySchema = z.object({
 export const createPostSchema = z.object({
   content: z.string().trim().min(1, "Bài viết không được để trống").max(5000, "Bài viết quá dài"),
   imageUrl: z.string().trim().max(500).optional(),
+  // User-requested: gắn thẻ truyện/tác giả/thể loại khi đăng bài (dropdown) —
+  // đều tùy chọn, bài viết không nhất thiết phải nói về 1 truyện cụ thể.
+  storySlug: z.string().trim().max(200).optional(),
+  storyTitle: z.string().trim().max(200).optional(),
+  storyAuthor: z.string().trim().max(120).optional(),
+  genre: z.string().trim().max(60).optional(),
 });
 
 // Admin approve/reject decision on a pending community post (feature #12)
