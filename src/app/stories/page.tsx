@@ -104,8 +104,10 @@ function StoriesPage() {
                 <h3 className="story-card__title">
                   <MarqueeTitle text={story.title} />
                 </h3>
+                {/* User-requested: dòng tác giả/thể loại cũng chạy marquee khi
+                    quá dài, để các thẻ truyện luôn cao bằng nhau. */}
                 <p className="story-card__author">
-                  {story.author} · {story.genres.join(", ")}
+                  <MarqueeTitle text={`${story.author} · ${story.genres.join(", ")}`} />
                 </p>
                 <p className="story-card__rating">
                   <FaStar aria-hidden="true" /> {story.rating.toFixed(1)} · {story.chapterCount} chương

@@ -141,8 +141,10 @@ export default function LibraryPage() {
                       <h3 className="story-card__title">
                         <MarqueeTitle text={t.title} />
                       </h3>
+                      {/* User-requested: dòng tác giả/thể loại cũng chạy marquee
+                          khi quá dài, để các thẻ truyện luôn cao bằng nhau. */}
                       <p className="story-card__author">
-                        {t.author} · {t.genres[0]}
+                        <MarqueeTitle text={`${t.author} · ${t.genres[0]}`} />
                       </p>
                       <p className="story-card__rating">
                         <FaStar aria-hidden="true" /> {t.rating.toFixed(1)} · {t.chapterCount} chương
