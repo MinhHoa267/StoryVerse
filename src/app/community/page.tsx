@@ -10,7 +10,8 @@
 // /api/community/upload-image (saved under public/uploads/posts/); the post
 // itself is created with that image URL and starts "pending" until an Admin
 // approves it in /admin/cong-close (feature #12's moderation requirement).
-import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
 import { FiFlag, FiMessageCircle, FiPaperclip, FiTrendingUp } from "react-icons/fi";
 import { getToken, useRequireAuth } from "@/lib/clientAuth";
@@ -21,6 +22,15 @@ import { useAllStories } from "../_components/useAllStories";
 
 const PAGE_SIZE = 5;
 const ALL = "Tất cả";
+
+// useSearchParams() bắt buộc phải nằm trong <Suspense> khi build production (Next.js 16)
+export default function CommunityPageWrapper() {
+  return (
+    <Suspense fallback={<div className="loading-screen">Đang tải…</div>}>
+      <CommunityPage />
+    </Suspense>
+  );
+}
 
 function authHeaders(): HeadersInit {
   const token = getToken();
@@ -77,10 +87,13 @@ function formatRelativeTime(iso: string): string {
   return `${Math.floor(hours / 24)} ngày trước`;
 }
 
-export default function CommunityPage() {
+function CommunityPage() {
   const { loading, user, logout, ready } = useRequireAuth();
   const { stories: allStories } = useAllStories();
-  const [tab, setTab] = useState<"feed" | "mine">("feed");
+  const searchParams = useSearchParams();
+  // User-requested: menu dropdown ở navbar ("Bài đăng của tôi") đi tới đây kèm
+  // ?tab=mine để mở sẵn đúng tab.
+  const [tab, setTab] = useState<"feed" | "mine">(searchParams.get("tab") === "mine" ? "mine" : "feed");
 
   const [feed, setFeed] = useState<FeedPost[] | null>(null);
   const [topPosts, setTopPosts] = useState<FeedPost[] | null>(null);
@@ -446,7 +459,7 @@ export default function CommunityPage() {
             {/* User-requested: Top 5 bài viết được yêu thích nhất (thích + bình
                 luận), ưu tiên hiện trước — khu riêng phía trên bảng tin thường. */}
             {tab === "feed" && topPosts !== null && topPosts.length > 0 && (
-              <div className="side-card" style={{ marginBottom: 16 }}>
+              <div id="top-posts" className="side-card" style={{ marginBottom: 16 }}>
                 <h4><FiTrendingUp aria-hidden="true" /> Top bài viết nổi bật</h4>
                 {topPosts.map((b, i) => (
                   <div key={b.id} style={{ display: "flex", gap: 8, alignItems: "baseline", padding: "6px 0", borderBottom: i < topPosts.length - 1 ? "1px solid var(--border)" : undefined }}>

@@ -9,8 +9,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { FiBell, FiMoon, FiSearch, FiSun, FiX } from "react-icons/fi";
+import { FiBell, FiChevronDown, FiMoon, FiSearch, FiSun, FiX } from "react-icons/fi";
 import { getToken, type User } from "@/lib/clientAuth";
+import { GENRE_OPTIONS } from "@/lib/mockStories";
 import { getSiteTheme, setSiteTheme, type SiteTheme } from "@/lib/siteTheme";
 
 export function ThemeToggle() {
@@ -49,6 +50,111 @@ const NAV_LINKS = [
   { href: "/community", label: "Cộng đồng", key: "community" },
   { href: "/library", label: "Thư viện", key: "library" },
 ];
+
+// User-requested (3 ảnh tham khảo từ 1 trang đọc truyện khác): hiệu ứng
+// dropdown nhiều cột khi hover vào "Truyện" / "Thể loại" / "Cộng đồng" trên
+// navbar. Nội dung từng mục được suy ra từ đúng những tính năng StoryVerse đã
+// có (sort/lọc ở trang Danh sách truyện, danh sách thể loại thật, các tab của
+// trang Cộng đồng) — không bịa ra trang/chức năng chưa tồn tại.
+interface DropdownColumn {
+  heading: string;
+  items: { label: string; href: string }[];
+}
+
+const STORIES_DROPDOWN: DropdownColumn[] = [
+  {
+    heading: "Danh sách",
+    items: [
+      { label: "Mới cập nhật", href: "/stories" },
+      { label: "Truyện HOT", href: "/stories?sort=hot" },
+      { label: "Hoàn thành", href: "/stories?status=Hoàn thành" },
+      { label: "Phổ biến nhất", href: "/stories?sort=popular" },
+    ],
+  },
+  {
+    heading: "Nghe truyện",
+    items: [{ label: "Truyện có Audio AI", href: "/stories?mode=audio" }],
+  },
+];
+
+const COMMUNITY_DROPDOWN: DropdownColumn[] = [
+  {
+    heading: "Thảo luận",
+    items: [
+      { label: "Mới nhất", href: "/community" },
+      { label: "Sôi nổi nhất", href: "/community#top-posts" },
+      { label: "Bài đăng của tôi", href: "/community?tab=mine" },
+    ],
+  },
+];
+
+function NavDropdown({
+  label,
+  href,
+  active,
+  columns,
+  className,
+}: {
+  label: string;
+  href: string;
+  active: boolean;
+  columns: DropdownColumn[];
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openNow = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setOpen(true);
+  };
+  // Trễ 1 chút khi đóng để chuột có thời gian di chuyển từ chữ xuống panel mà
+  // không bị panel biến mất giữa chừng.
+  const closeSoon = () => {
+    closeTimer.current = setTimeout(() => setOpen(false), 150);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className={`nav-dropdown ${className ?? ""}`} ref={wrapRef} onMouseEnter={openNow} onMouseLeave={closeSoon}>
+      <Link href={href} className={active ? "active" : ""}>
+        <span className="nav-dropdown__trigger" onClick={(e) => { if (open) { e.preventDefault(); setOpen(false); } }}>
+          {label} <FiChevronDown aria-hidden="true" size={12} />
+        </span>
+      </Link>
+      {open && (
+        <div className="nav-dropdown__panel">
+          {columns.map((col) => (
+            <div className="nav-dropdown__col" key={col.heading || col.items[0]?.href}>
+              {col.heading && <h5>{col.heading}</h5>}
+              {col.items.map((it) => (
+                <Link key={it.href} href={it.href} onClick={() => setOpen(false)}>
+                  {it.label}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function authHeaders(): HeadersInit {
   const token = getToken();
@@ -175,6 +281,17 @@ export function SiteNavbar({
 }) {
   const avatarInitial = user.displayName?.trim()?.[0]?.toUpperCase() ?? "?";
 
+  // "Thể loại": chia đều GENRE_OPTIONS thành 3 cột cho đúng kiểu lưới nhiều
+  // cột trong ảnh tham khảo, mỗi mục trỏ tới đúng trang Danh sách truyện đã
+  // lọc sẵn theo thể loại đó (giống link ở trang /genres).
+  const genreColumns: DropdownColumn[] = [0, 1, 2].map((col) => ({
+    heading: "",
+    items: GENRE_OPTIONS.filter((_, i) => i % 3 === col).map((g) => ({
+      label: g,
+      href: `/stories?genres=${encodeURIComponent(g)}`,
+    })),
+  }));
+
   return (
     <header className="navbar">
       <Link href="/" className="navbar__brand">
@@ -183,11 +300,28 @@ export function SiteNavbar({
       </Link>
 
       <nav className="navbar__links">
-        {NAV_LINKS.map((m) => (
-          <Link key={m.key} href={m.href} className={m.key === active ? "active" : ""}>
-            {m.label}
-          </Link>
-        ))}
+        {NAV_LINKS.map((m) => {
+          if (m.key === "stories")
+            return <NavDropdown key={m.key} label={m.label} href={m.href} active={m.key === active} columns={STORIES_DROPDOWN} />;
+          if (m.key === "genres")
+            return (
+              <NavDropdown
+                key={m.key}
+                label={m.label}
+                href={m.href}
+                active={m.key === active}
+                columns={genreColumns}
+                className="nav-dropdown--genres"
+              />
+            );
+          if (m.key === "community")
+            return <NavDropdown key={m.key} label={m.label} href={m.href} active={m.key === active} columns={COMMUNITY_DROPDOWN} />;
+          return (
+            <Link key={m.key} href={m.href} className={m.key === active ? "active" : ""}>
+              {m.label}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="navbar__search">

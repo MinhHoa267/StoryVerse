@@ -233,6 +233,28 @@ input, select, textarea { font-family: inherit; }
 .navbar__links { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 600; color: var(--text-muted); flex: 1; }
 .navbar__links a, .navbar__links span.navlink { cursor: pointer; padding-bottom: 4px; border-bottom: 2px solid transparent; white-space: nowrap; }
 .navbar__links a.active, .navbar__links span.navlink.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* User-requested: dropdown menu kiểu các trang đọc truyện khác cho các mục
+   Truyện / Thể loại / Cộng đồng — mở khi hover (hoặc bấm, cho màn hình cảm
+   ứng), đóng khi rời chuột/click ra ngoài/nhấn Esc. */
+.nav-dropdown { position: relative; display: flex; align-items: center; }
+.nav-dropdown__trigger { display: flex; align-items: center; gap: 4px; background: none; border: none; font: inherit; color: inherit; }
+.nav-dropdown__panel {
+  position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); z-index: 30; padding: 14px; font-weight: 500;
+  display: flex; gap: 22px;
+}
+.nav-dropdown__panel::before {
+  content: ""; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  border: 7px solid transparent; border-bottom-color: var(--surface);
+}
+.nav-dropdown__col { min-width: 150px; }
+.nav-dropdown__col h5 { margin: 0 0 8px; font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); }
+.nav-dropdown__col a { display: block; padding: 6px 4px; border-radius: 6px; font-size: 13.5px; color: var(--text); white-space: nowrap; }
+.nav-dropdown__col a:hover { background: var(--primary-soft); color: var(--primary); }
+.nav-dropdown--genres .nav-dropdown__panel { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 24px; max-width: 520px; }
+@media (max-width: 860px) { .nav-dropdown__panel { left: 0; transform: none; } .nav-dropdown__panel::before { display: none; } }
 .navbar__search {
   display: flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border);
   border-radius: 999px; padding: 7px 14px; font-size: 13px; color: var(--text-faint); min-width: 180px;

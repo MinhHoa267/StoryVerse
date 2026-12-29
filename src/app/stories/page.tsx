@@ -28,7 +28,15 @@ function StoriesPage() {
   const searchParams = useSearchParams();
   const [keyword, setKeyword] = useState("");
   const [genres, setGenres] = useState(searchParams.get("genres") ?? "Tất cả");
-  const [sortBy, setSortBy] = useState<(typeof SORT_OPTIONS)[number]>("Mới nhất");
+  // User-requested: menu dropdown ở navbar ("Truyện HOT", "Hoàn thành", "Phổ
+  // biến nhất", "Mới cập nhật", "Truyện có Audio AI") đi tới đây kèm query
+  // string tương ứng — đọc 1 lần lúc vào trang để chọn sẵn đúng bộ lọc/sắp xếp.
+  const initialSort = searchParams.get("sort");
+  const [sortBy, setSortBy] = useState<(typeof SORT_OPTIONS)[number]>(
+    initialSort === "hot" || initialSort === "popular" ? "Phổ biến" : initialSort === "rating" ? "Đánh giá" : "Mới nhất",
+  );
+  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") ?? "Tất cả");
+  const [audioOnly, setAudioOnly] = useState(searchParams.get("mode") === "audio");
   const { stories } = useAllStories(); // Truyện mẫu + truyện thật Admin vừa thêm
 
   const genreOptions = useMemo(() => {
@@ -44,7 +52,9 @@ function StoriesPage() {
         t.title.toLowerCase().includes(keyword.toLowerCase()) ||
         t.author.toLowerCase().includes(keyword.toLowerCase());
       const matchesGenre = genres === "Tất cả" || t.genres.includes(genres);
-      return matchesKeyword && matchesGenre;
+      const matchesStatus = statusFilter === "Tất cả" || t.status === statusFilter;
+      const matchesAudio = !audioOnly || !!t.firstChapterContent;
+      return matchesKeyword && matchesGenre && matchesStatus && matchesAudio;
     });
     // Bug fix: "views" là chuỗi kiểu "12,4k" — parseFloat() hiểu sai dấu phẩy
     // (dừng lại ở "12", bỏ qua "4k"), khiến "12,4k" bị coi là nhỏ hơn "950".
@@ -53,7 +63,7 @@ function StoriesPage() {
       result = [...result].sort((a, b) => parseViewCountString(b.views) - parseViewCountString(a.views));
     if (sortBy === "Đánh giá") result = [...result].sort((a, b) => b.rating - a.rating);
     return result;
-  }, [stories, keyword, genres, sortBy]);
+  }, [stories, keyword, genres, sortBy, statusFilter, audioOnly]);
 
   if (loading || !ready) return <div className="loading-screen">Đang tải…</div>;
 
@@ -75,11 +85,18 @@ function StoriesPage() {
               </option>
             ))}
           </select>
-          <select disabled title="Chưa có dữ liệu trạng thái thật">
-            <option>Trạng thái: Tất cả</option>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="Tất cả">Trạng thái: Tất cả</option>
+            <option value="Đang ra">Đang ra</option>
+            <option value="Hoàn thành">Hoàn thành</option>
+            <option value="Tạm ngưng">Tạm ngưng</option>
           </select>
-          <select disabled title="Chưa có module upload nên chưa phân biệt được">
-            <option>Hình thức: Đọc / Nghe</option>
+          <select
+            value={audioOnly ? "audio" : "all"}
+            onChange={(e) => setAudioOnly(e.target.value === "audio")}
+          >
+            <option value="all">Hình thức: Đọc / Nghe</option>
+            <option value="audio">Chỉ truyện có Audio AI</option>
           </select>
         </div>
 
