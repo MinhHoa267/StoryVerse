@@ -322,17 +322,33 @@ export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
   // created_at/updated_at = now(), nên có thể đang đứng sai vị trí (trên cả
   // truyện Admin tạo/sửa thật). Chỉ sửa truyện nào CHƯA từng được Admin sửa
   // kể từ lúc đồng bộ (updated_at vẫn còn bằng created_at) để không bao giờ
-  // đụng vào mốc thời gian của một lần Sửa thật — tối đa STORY_LIST.length
-  // câu lệnh, không đáng kể về hiệu năng.
+  // đụng vào mốc thời gian của một lần Sửa thật.
+  //
+  // BUG MỚI PHÁT HIỆN (người dùng báo "mỗi lần vô dashboard xong quay lại là
+  // mất Đế Bá" — ĐÚNG Y HỆT bug "mất Đế Bá" đã từng sửa trước đây, nhưng lần
+  // này do CHÍNH 2 vòng lặp bên dưới gây ra): mỗi vòng lặp "for (const slug of
+  // existingSlugs)" chạy 1 câu UPDATE RIÊNG cho TỪNG truyện mẫu, nghĩa là MỖI
+  // request gọi API đều phải chờ (STORY_LIST.length) lượt round-trip SQL tuần
+  // tự tới DB — với DB ở xa (Neon) mỗi round-trip tốn hàng chục–hàng trăm ms,
+  // cộng dồn khiến /api/stories mất tới 6-7 GIÂY (xem log lỗi người dùng gửi).
+  // GIỐNG HỆT bug gốc: request quá chậm khiến trang render dở dang, admin sốt
+  // ruột điều hướng sang trang khác rồi quay lại — request cũ bị huỷ ngang
+  // (hoặc tới quá trễ), nên lần hiển thị đó chỉ còn truyện MẪU (fetch fail/bị
+  // huỷ → migratedSlugs rỗng) mà KHÔNG CÓ Đế Bá (vốn là truyện thật, không có
+  // bản mẫu để "cứu lại"). Sửa triệt để bằng cách GỘP CẢ 2 vòng lặp thành
+  // ĐÚNG 2 câu UPDATE DUY NHẤT (dùng unnest trên mảng), bất kể STORY_LIST có
+  // bao nhiêu truyện — quay lại đúng tinh thần "tối đa vài câu lệnh" như khi
+  // sửa bug gốc.
+  const backdateSlugs: string[] = [];
+  const backdateTimes: Date[] = [];
+  const viewSlugs: string[] = [];
+  const viewCounts: number[] = [];
   for (const slug of existingSlugs) {
     const mockIndex = STORY_LIST.findIndex((m) => m.slug === slug);
     if (mockIndex === -1) continue;
     const backdatedAt = new Date(Date.UTC(2024, 0, 1) - mockIndex * 1000);
-    await db.query(
-      `UPDATE stories SET created_at = $1, updated_at = $1
-       WHERE slug = $2 AND updated_at = created_at AND created_at > $1`,
-      [backdatedAt, slug],
-    );
+    backdateSlugs.push(slug);
+    backdateTimes.push(backdatedAt);
     // Bug fix (báo bởi người dùng): "lượt xem" từng bị hard-code hiển thị "0"
     // cho MỌI truyện đã đồng bộ vào DB (xem toStoryShape trước đây), nên các
     // truyện mẫu đã đồng bộ ở lượt chạy trước đang có view_count=0 thật trong
@@ -341,8 +357,25 @@ export async function ensureMockStoriesSeeded(tx?: Database): Promise<void> {
     // giờ đè lên lượt xem thật đã tích lũy từ khi hiển thị đúng trở lại.
     const seedViews = parseViewCountString(STORY_LIST[mockIndex].views);
     if (seedViews > 0) {
-      await db.query(`UPDATE stories SET view_count = $1 WHERE slug = $2 AND view_count = 0`, [seedViews, slug]);
+      viewSlugs.push(slug);
+      viewCounts.push(seedViews);
     }
+  }
+  if (backdateSlugs.length > 0) {
+    await db.query(
+      `UPDATE stories s SET created_at = v.backdated_at, updated_at = v.backdated_at
+       FROM unnest($1::text[], $2::timestamptz[]) AS v(slug, backdated_at)
+       WHERE s.slug = v.slug AND s.updated_at = s.created_at AND s.created_at > v.backdated_at`,
+      [backdateSlugs, backdateTimes],
+    );
+  }
+  if (viewSlugs.length > 0) {
+    await db.query(
+      `UPDATE stories s SET view_count = v.seed_views
+       FROM unnest($1::text[], $2::int[]) AS v(slug, seed_views)
+       WHERE s.slug = v.slug AND s.view_count = 0`,
+      [viewSlugs, viewCounts],
+    );
   }
 
   if (pending.length === 0) return; // Không còn truyện mẫu nào cần chèn mới
