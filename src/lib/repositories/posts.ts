@@ -110,23 +110,44 @@ export async function listTopApprovedPosts(
   tx?: Database,
 ): Promise<ApprovedPostRow[]> {
   const db = await pickConnection(tx);
+  // BUG ĐÃ SỬA: không thể ORDER BY 1 BIỂU THỨC chứa alias của SELECT (ví dụ
+  // `(like_count + comment_count)`) trực tiếp — Postgres chỉ tự nhận alias ở
+  // ORDER BY khi đó là 1 tên cột ĐƠN LẺ, còn trong 1 biểu thức nó lại tìm
+  // "like_count" như 1 cột THẬT của bảng posts/users (không có) nên báo lỗi
+  // "column like_count does not exist". Cách sửa: bọc lại trong 1 subquery để
+  // like_count/comment_count trở thành cột thật của bảng kết quả, rồi mới
+  // ORDER BY ở câu truy vấn NGOÀI.
   return db.query<ApprovedPostRow>(
-    `SELECT p.*, u.display_name,
-            (SELECT COUNT(*)::int FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
-            (SELECT COUNT(*)::int FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count
-     FROM posts p
-     JOIN users u ON u.id = p.user_id
-     WHERE p.status = 'approved'
-     ORDER BY (like_count + comment_count) DESC, p.created_at DESC
+    `SELECT * FROM (
+       SELECT p.*, u.display_name,
+              (SELECT COUNT(*)::int FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
+              (SELECT COUNT(*)::int FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count
+       FROM posts p
+       JOIN users u ON u.id = p.user_id
+       WHERE p.status = 'approved'
+     ) t
+     ORDER BY (t.like_count + t.comment_count) DESC, t.created_at DESC
      LIMIT $1`,
     [limit],
   );
 }
 
 // A single user's own posts, every status included (so they can see "chờ duyệt / bị từ chối")
-export async function listPostsByUser(userId: string, tx?: Database): Promise<PostRow[]> {
+// — User-requested: tab "Bài đăng của tôi" cũng chỉ tải 5 bài/lần + nút "Xem
+// thêm", giống hệt bảng tin chính, nên hàm này cũng nhận limit/offset và báo
+// còn trang sau hay không (lấy dư 1 dòng, như listApprovedPosts).
+export async function listPostsByUser(
+  userId: string,
+  opts: { limit: number; offset: number },
+  tx?: Database,
+): Promise<{ rows: PostRow[]; hasMore: boolean }> {
   const db = await pickConnection(tx);
-  return db.query<PostRow>(`SELECT * FROM posts WHERE user_id = $1 ORDER BY created_at DESC`, [userId]);
+  const rows = await db.query<PostRow>(
+    `SELECT * FROM posts WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+    [userId, opts.limit + 1, opts.offset],
+  );
+  const hasMore = rows.length > opts.limit;
+  return { rows: hasMore ? rows.slice(0, opts.limit) : rows, hasMore };
 }
 
 // Admin moderation queue: posts awaiting a decision (mainly ones with an image)

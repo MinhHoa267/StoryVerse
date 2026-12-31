@@ -117,6 +117,15 @@ function CommunityPage() {
   }, [visibleCount]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  // User-requested: tab "Bài đăng của tôi" cũng chỉ tải 5 bài/lần + nút "Xem
+  // thêm" riêng, y hệt bảng tin chính (phân trang độc lập với bảng tin).
+  const [mineVisibleCount, setMineVisibleCount] = useState(PAGE_SIZE);
+  const mineVisibleCountRef = useRef(PAGE_SIZE);
+  useEffect(() => {
+    mineVisibleCountRef.current = mineVisibleCount;
+  }, [mineVisibleCount]);
+  const [mineHasMore, setMineHasMore] = useState(false);
+  const [loadingMoreMine, setLoadingMoreMine] = useState(false);
 
   const storyTitleOptions = Array.from(new Set(allStories.map((s) => s.title))).sort();
   const authorOptions = Array.from(new Set(allStories.map((s) => s.author))).sort();
@@ -131,7 +140,6 @@ function CommunityPage() {
   const [postStorySlug, setPostStorySlug] = useState("");
   const [postStoryAuthor, setPostStoryAuthor] = useState("");
   const [postGenre, setPostGenre] = useState("");
-  const [authorTouched, setAuthorTouched] = useState(false);
 
   // Comments (expanded per post)
   const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
@@ -140,25 +148,34 @@ function CommunityPage() {
   const [commentBusy, setCommentBusy] = useState<string | null>(null);
 
 // Xây query string lọc theo thể loại/tên truyện/tác giả cho GET /api/community/posts
-  const buildQuery = (limit: number) => {
-    const params = new URLSearchParams({ limit: String(limit), offset: "0" });
+  // — "mineLimit" là số bài tải cho tab "Bài đăng của tôi", hoàn toàn tách
+  // biệt với "limit" (bảng tin), vì 2 danh sách phân trang độc lập nhau.
+  const buildQuery = (limit: number, mineLimit: number) => {
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: "0",
+      mineLimit: String(mineLimit),
+      mineOffset: "0",
+    });
     if (filterGenre !== ALL) params.set("genre", filterGenre);
     if (filterStoryTitle !== ALL) params.set("storyTitle", filterStoryTitle);
     if (filterAuthor !== ALL) params.set("author", filterAuthor);
     return params.toString();
   };
 
-  // reset=true: bộ lọc vừa đổi hoặc tải lần đầu → quay về trang 1 (5 bài).
+  // reset=true: bộ lọc vừa đổi hoặc tải lần đầu → quay về trang 1 (5 bài) CHO
+  // BẢNG TIN (tab "Bài đăng của tôi" không có bộ lọc nên giữ nguyên số đang hiện).
   // reset=false (polling nền): giữ nguyên số bài đang hiển thị, chỉ làm mới nội dung.
   const loadPosts = async (reset: boolean) => {
     const limit = reset ? PAGE_SIZE : visibleCountRef.current;
-    const res = await fetch(`/api/community/posts?${buildQuery(limit)}`, { headers: authHeaders() });
+    const res = await fetch(`/api/community/posts?${buildQuery(limit, mineVisibleCountRef.current)}`, { headers: authHeaders() });
     if (res.ok) {
       const data = await res.json();
       setFeed(data.feed);
       setTopPosts(data.top);
       setMyPosts(data.myPosts);
       setHasMore(data.hasMore);
+      setMineHasMore(data.mineHasMore);
       if (reset) setVisibleCount(PAGE_SIZE);
     }
   };
@@ -167,7 +184,7 @@ function CommunityPage() {
     setLoadingMore(true);
     try {
       const nextLimit = visibleCount + PAGE_SIZE;
-      const res = await fetch(`/api/community/posts?${buildQuery(nextLimit)}`, { headers: authHeaders() });
+      const res = await fetch(`/api/community/posts?${buildQuery(nextLimit, mineVisibleCountRef.current)}`, { headers: authHeaders() });
       if (res.ok) {
         const data = await res.json();
         setFeed(data.feed);
@@ -176,6 +193,22 @@ function CommunityPage() {
       }
     } finally {
       setLoadingMore(false);
+    }
+  };
+
+  const loadMoreMine = async () => {
+    setLoadingMoreMine(true);
+    try {
+      const nextMineLimit = mineVisibleCount + PAGE_SIZE;
+      const res = await fetch(`/api/community/posts?${buildQuery(visibleCountRef.current, nextMineLimit)}`, { headers: authHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        setMyPosts(data.myPosts);
+        setMineHasMore(data.mineHasMore);
+        setMineVisibleCount(nextMineLimit);
+      }
+    } finally {
+      setLoadingMoreMine(false);
     }
   };
 
@@ -213,15 +246,18 @@ function CommunityPage() {
   };
 
   const selectedPostStory = allStories.find((s) => s.slug === postStorySlug);
+  // User-requested: đã chọn "Tên tác phẩm" thì TÁC GIẢ BẮT BUỘC phải đúng tác
+  // giả của tác phẩm đó — không cho chọn lệch. Vì vậy khi có postStorySlug,
+  // tác giả hiển thị luôn được LẤY TỪ chính truyện đó (effectiveAuthor) và ô
+  // chọn tác giả bị khoá (disabled) để không ai bấm đổi được; chỉ khi KHÔNG
+  // chọn tác phẩm nào (để trống) thì mới được tự do chọn riêng tác giả.
+  const authorLocked = !!selectedPostStory;
+  const effectiveAuthor = selectedPostStory ? selectedPostStory.author : postStoryAuthor;
 
-  // Chọn "Tên tác phẩm" thì tự điền luôn "Tác giả" tương ứng cho tiện — trừ
-  // khi người đăng đã tự tay sửa ô tác giả (authorTouched) thì không ghi đè.
   const handlePickPostStory = (slug: string) => {
     setPostStorySlug(slug);
-    if (!authorTouched) {
-      const story = allStories.find((s) => s.slug === slug);
-      setPostStoryAuthor(story?.author ?? "");
-    }
+    // Bỏ chọn tác phẩm (về "tuỳ chọn") thì tác giả cũng về trống, để chọn lại tự do
+    if (!slug) setPostStoryAuthor("");
   };
 
   const submitPost = async () => {
@@ -236,7 +272,7 @@ function CommunityPage() {
           imageUrl: imageUrl ?? undefined,
           storySlug: postStorySlug || undefined,
           storyTitle: selectedPostStory?.title || undefined,
-          storyAuthor: postStoryAuthor || undefined,
+          storyAuthor: effectiveAuthor || undefined,
           genre: postGenre || undefined,
         }),
       });
@@ -246,7 +282,6 @@ function CommunityPage() {
         setPostStorySlug("");
         setPostStoryAuthor("");
         setPostGenre("");
-        setAuthorTouched(false);
         await loadPosts(true);
       }
     } finally {
@@ -403,12 +438,17 @@ function CommunityPage() {
                   ))}
                 </select>
                 <select
-                  value={postStoryAuthor}
-                  onChange={(e) => {
-                    setAuthorTouched(true);
-                    setPostStoryAuthor(e.target.value);
+                  value={effectiveAuthor}
+                  disabled={authorLocked}
+                  title={authorLocked ? "Đã chọn tác phẩm nên tác giả tự động khớp theo truyện đó — bỏ chọn tác phẩm để tự chọn tác giả khác" : undefined}
+                  onChange={(e) => setPostStoryAuthor(e.target.value)}
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: "var(--radius-sm)",
+                    border: "1px solid var(--border)",
+                    opacity: authorLocked ? 0.7 : 1,
+                    cursor: authorLocked ? "not-allowed" : "pointer",
                   }}
-                  style={{ padding: "6px 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}
                 >
                   <option value="">Tác giả (tuỳ chọn)</option>
                   {authorOptions.map((a) => (
@@ -547,6 +587,13 @@ function CommunityPage() {
                     )}
                   </div>
                 ))}
+                {mineHasMore && (
+                  <div style={{ textAlign: "center", margin: "16px 0" }}>
+                    <button className="btn btn--sm" onClick={loadMoreMine} disabled={loadingMoreMine}>
+                      {loadingMoreMine ? <Spinner /> : "Xem thêm"}
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </div>

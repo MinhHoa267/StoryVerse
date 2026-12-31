@@ -26,8 +26,9 @@ function toFeedItem(p: posts.ApprovedPostRow) {
   };
 }
 
-// GET /api/community/posts?limit=&offset=&genre=&storyTitle=&author=
-// Phân trang kiểu "Xem thêm" (mặc định 5 bài/lần) + lọc theo thể loại/tên
+// GET /api/community/posts?limit=&offset=&genre=&storyTitle=&author=&mineLimit=&mineOffset=
+// Phân trang kiểu "Xem thêm" (mặc định 5 bài/lần, cho CẢ bảng tin lẫn tab "Bài
+// đăng của tôi" — mỗi bên tự có limit/offset riêng) + lọc theo thể loại/tên
 // truyện/tác giả + Top 5 bài được yêu thích nhất (ưu tiên hiện trước).
 export async function listCommunityFeedController(req: Request, { auth }: RouteArgs) {
   const url = new URL(req.url);
@@ -36,11 +37,13 @@ export async function listCommunityFeedController(req: Request, { auth }: RouteA
   const genre = url.searchParams.get("genre") ?? undefined;
   const storyTitle = url.searchParams.get("storyTitle") ?? undefined;
   const author = url.searchParams.get("author") ?? undefined;
+  const mineLimit = Math.min(50, Math.max(1, Number(url.searchParams.get("mineLimit")) || 5));
+  const mineOffset = Math.max(0, Number(url.searchParams.get("mineOffset")) || 0);
 
-  const [{ rows: feed, hasMore }, top, mine] = await Promise.all([
+  const [{ rows: feed, hasMore }, top, { rows: mine, hasMore: mineHasMore }] = await Promise.all([
     posts.listApprovedPosts({ limit, offset, genre, storyTitle, author }),
     posts.listTopApprovedPosts(5),
-    posts.listPostsByUser(auth.user.id),
+    posts.listPostsByUser(auth.user.id, { limit: mineLimit, offset: mineOffset }),
   ]);
   return sendJson({
     feed: feed.map(toFeedItem),
@@ -53,6 +56,7 @@ export async function listCommunityFeedController(req: Request, { auth }: RouteA
       status: p.status,
       createdAt: p.created_at,
     })),
+    mineHasMore,
   });
 }
 
