@@ -586,15 +586,10 @@ export default function ListenPage() {
 
         <div className="listen-layout">
           <div className="player-card">
+            {/* User-requested: đưa hiệu ứng đĩa xoay sang BÊN PHẢI khung (chữ bên
+                trái) và phóng to lên — đổi thứ tự trong JSX vì .player-head là
+                flex container nên thứ tự DOM quyết định luôn thứ tự hiển thị. */}
             <div className="player-head">
-              <VinylPlayer
-                slug={story.slug}
-                title={story.title}
-                coverColor={story.coverColor}
-                coverUrl={story.coverUrl}
-                isPlaying={isPlaying}
-                onToggle={togglePlay}
-              />
               <div>
                 <h3>{story.title}</h3>
                 <p>Chương {chapterCount} {story.chapters?.[chapterCount - 1]?.title ? `: ${story.chapters[chapterCount - 1].title}` : ""}</p>
@@ -605,6 +600,14 @@ export default function ListenPage() {
                   {currentVoiceInfo.status === "ready" ? "Audio sẵn sàng" : statusLabel(currentVoiceInfo.status)}
                 </span>
               </div>
+              <VinylPlayer
+                slug={story.slug}
+                title={story.title}
+                coverColor={story.coverColor}
+                coverUrl={story.coverUrl}
+                isPlaying={isPlaying}
+                onToggle={togglePlay}
+              />
             </div>
 
             {currentVoiceInfo.status === "failed" && (

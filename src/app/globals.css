@@ -528,7 +528,11 @@ input, select, textarea { font-family: inherit; }
 .listen-layout { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: flex-start; }
 .player-card, .voice-card, .chapter-list-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
 .chapter-list-row:hover { background: var(--bg); }
-.player-head { display: flex; gap: 16px; margin-bottom: 18px; }
+/* User-requested: chữ (tên truyện/chương) bên trái, đĩa xoay bên phải khung —
+   thứ tự hiển thị đổi trong JSX (xem listen/[slug]/page.tsx), còn
+   "justify-content: space-between" ở đây đảm bảo đĩa luôn áp sát mép phải
+   khung player-card thay vì chỉ nằm ngay sau đoạn chữ. */
+.player-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
 .player-head .cover-chip { width: 90px; height: 110px; border-radius: var(--radius-sm); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; color: #fff; }
 .player-head h3 { margin: 0 0 4px; font-size: 16.5px; }
 .player-head p { margin: 0 0 8px; color: var(--text-muted); font-size: 13px; }
@@ -537,7 +541,9 @@ input, select, textarea { font-family: inherit; }
    than, đĩa thật bên trong trượt lên + xoay khi đang phát — xem
    src/app/_components/VinylPlayer.tsx. Thiết kế gốc, không dùng thư viện
    UI trả phí nào. */
-.vinyl-player { position: relative; width: 92px; height: 112px; flex-shrink: 0; }
+/* User-requested: phóng to toàn bộ đĩa than lên ~35% so với bản gốc (92x112 ->
+   124x151...) — scale đều mọi kích thước/toạ độ bên trong cho đúng tỉ lệ. */
+.vinyl-player { position: relative; width: 124px; height: 151px; flex-shrink: 0; }
 .vinyl-player__trigger {
   all: unset; box-sizing: border-box; cursor: pointer; position: relative;
   display: block; width: 100%; height: 100%;
@@ -548,13 +554,13 @@ input, select, textarea { font-family: inherit; }
   background: var(--surface-alt);
 }
 .vinyl-player__disc-wrap {
-  position: absolute; left: 50%; top: 6px; width: 84px; height: 84px;
-  transform: translate(-50%, 10px); /* mặc định: đĩa nằm trong vỏ, hở nhẹ phía trên */
+  position: absolute; left: 50%; top: 8px; width: 113px; height: 113px;
+  transform: translate(-50%, 14px); /* mặc định: đĩa nằm trong vỏ, hở nhẹ phía trên */
   transition: transform 0.45s cubic-bezier(.22, .61, .36, 1);
   z-index: 1;
 }
 .vinyl-player__disc-wrap--lifted {
-  transform: translate(-50%, calc(-1 * var(--vinyl-lift, 24px)));
+  transform: translate(-50%, calc(-1 * var(--vinyl-lift, 32px)));
   z-index: 3;
 }
 .vinyl-player__disc {
@@ -564,7 +570,7 @@ input, select, textarea { font-family: inherit; }
   display: flex; align-items: center; justify-content: center;
 }
 .vinyl-player__grooves {
-  position: absolute; inset: 6px; border-radius: 50%;
+  position: absolute; inset: 8px; border-radius: 50%;
   background: repeating-radial-gradient(
     circle at 50% 50%,
     rgba(255, 255, 255, 0.06) 0px, rgba(255, 255, 255, 0.06) 1px,
@@ -574,25 +580,25 @@ input, select, textarea { font-family: inherit; }
 .vinyl-player__label {
   position: relative; width: 36%; height: 36%; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 800; font-size: 13px;
+  color: #fff; font-weight: 800; font-size: 17px;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35) inset;
 }
 .vinyl-player__label::after {
-  content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #0a0a0c;
+  content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #0a0a0c;
 }
 .vinyl-player__tonearm {
-  position: absolute; top: -6px; right: 2px; width: 6px; height: 44px;
+  position: absolute; top: -8px; right: 3px; width: 8px; height: 59px;
   background: linear-gradient(180deg, #d4d4d8, #8b8b93);
-  border-radius: 3px; transform-origin: top center; transform: rotate(-30deg);
+  border-radius: 4px; transform-origin: top center; transform: rotate(-30deg);
   transition: transform 0.4s ease; z-index: 4; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 .vinyl-player__tonearm::before {
-  content: ""; position: absolute; top: -4px; left: 50%; transform: translateX(-50%);
-  width: 10px; height: 10px; border-radius: 50%; background: #52525b;
+  content: ""; position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+  width: 13px; height: 13px; border-radius: 50%; background: #52525b;
 }
 .vinyl-player__tonearm::after {
-  content: ""; position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%);
-  width: 8px; height: 8px; border-radius: 2px; background: #3f3f46;
+  content: ""; position: absolute; bottom: -3px; left: 50%; transform: translateX(-50%);
+  width: 10px; height: 10px; border-radius: 2px; background: #3f3f46;
 }
 .vinyl-player__tonearm--down { transform: rotate(6deg); }
 @media (prefers-reduced-motion: reduce) {
