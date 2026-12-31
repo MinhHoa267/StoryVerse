@@ -56,6 +56,13 @@ html[data-theme="dark"] {
   --text: #e5e7eb;
   --text-muted: #9ca3af;
   --text-faint: #6b7280;
+  /* Bug fix (dark mode, báo bởi người dùng): "--primary-soft" chưa từng được
+     khai báo riêng cho theme tối, nên luôn giữ nguyên màu tím rất nhạt
+     (#eef2ff) của theme sáng. Banner admin (".admin-banner") và vài nơi khác
+     dùng nó làm NỀN trong khi chữ dùng var(--text) (sáng ở theme tối) =>
+     chữ sáng trên nền gần-trắng, gần như không đọc được. Khai báo lại cho
+     theme tối thành tím-đen đậm để luôn tương phản tốt với var(--text). */
+  --primary-soft: #26234a;
 }
 
 * { box-sizing: border-box; }
@@ -147,6 +154,12 @@ input, select, textarea { font-family: inherit; }
    Ở đây: trái = animation lật bìa truyện full khung, phải = nền gradient +
    tiêu đề giới thiệu + form trong 1 thẻ trắng nổi lên trên. */
 .auth-login { min-height: 100vh; display: flex; }
+/* User-requested: nút chỉnh sáng/tối cho trang Đăng nhập & Đăng ký (2 trang
+   này hiển thị trước khi đăng nhập nên không có navbar để chứa nút có sẵn).
+   Dùng position: fixed để luôn nổi góc phải trên, không phụ thuộc bố cục
+   riêng của từng trang (auth-login 2 cột full-bleed vs auth-split 2 cột có
+   padding) — class dùng chung cho cả 2 trang. */
+.auth-login__theme-toggle { position: fixed; top: 18px; right: 18px; z-index: 20; }
 .auth-login__gallery {
   flex: 1 1 46%; position: relative; overflow: hidden; min-height: 100%;
   background: radial-gradient(circle at 28% 22%, #2c1b42 0%, #160f24 55%, #0a0712 100%);

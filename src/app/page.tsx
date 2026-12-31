@@ -7,7 +7,7 @@ import { FiChevronRight, FiHeadphones, FiTool, FiZap } from "react-icons/fi";
 import { TOKEN_STORAGE_KEY, useUser } from "@/lib/clientAuth";
 import HotStoriesFlipbook from "./_components/HotStoriesFlipbook";
 import MarqueeTitle from "./_components/MarqueeTitle";
-import { SiteNavbar } from "./_components/SiteNavbar";
+import { SiteNavbar, ThemeToggle } from "./_components/SiteNavbar";
 import { StoryCover } from "./_components/StoryCover";
 import { useAllStories } from "./_components/useAllStories";
 
@@ -80,6 +80,12 @@ function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
     // tím-gradient + dòng tiêu đề giới thiệu được chuyển hẳn sang bên phải,
     // cùng với form đăng nhập (đặt trong 1 thẻ trắng nổi trên nền gradient đó).
     <div className="auth-login">
+      {/* User-requested: thêm nút chỉnh sáng/tối cho cả trang Đăng nhập (trước
+          đây chỉ có ở navbar, mà trang này chưa đăng nhập nên không có navbar). */}
+      <div className="auth-login__theme-toggle">
+        <ThemeToggle />
+      </div>
+
       <div className="auth-login__gallery">
         <HotStoriesFlipbook full />
       </div>

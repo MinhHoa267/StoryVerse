@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { TOKEN_STORAGE_KEY } from "@/lib/clientAuth";
 import AuthShowcase from "../_components/AuthShowcase";
+import { ThemeToggle } from "../_components/SiteNavbar";
 
 // Mirrors the server's registerSchema (src/lib/validation.ts) so the user
 // gets the same feedback instantly, without waiting for a round trip.
@@ -104,6 +105,12 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-split">
+      {/* User-requested: thêm nút chỉnh sáng/tối cho cả trang Đăng ký (dùng
+          chung component ThemeToggle với navbar, trang này chưa có navbar). */}
+      <div className="auth-login__theme-toggle">
+        <ThemeToggle />
+      </div>
+
       <div className="auth-split__panel">
         <AuthShowcase />
         <div className="auth-split__brand">
