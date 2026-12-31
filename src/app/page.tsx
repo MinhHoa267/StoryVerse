@@ -75,24 +75,32 @@ function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
   };
 
   return (
-    <div className="auth-split">
-      <div className="auth-split__panel">
-        <HotStoriesFlipbook />
-        <div className="auth-split__brand">
-          <img src="/logo.svg" alt="" />
-          StoryVerse
-        </div>
-        <h1 className="auth-split__title">
-          Đọc truyện hay,
-          <br />
-          nghe bằng giọng AI.
-        </h1>
-        <p className="auth-split__desc">
-          Hàng nghìn truyện, nghe không giới hạn với giọng đọc AI tự nhiên và cộng đồng độc giả sôi động.
-        </p>
+    // User-requested: đổi bố cục màn hình Đăng nhập — bên trái giờ chỉ còn
+    // animation lật bìa truyện (full khung, không chữ/không nền màu); nền màu
+    // tím-gradient + dòng tiêu đề giới thiệu được chuyển hẳn sang bên phải,
+    // cùng với form đăng nhập (đặt trong 1 thẻ trắng nổi trên nền gradient đó).
+    <div className="auth-login">
+      <div className="auth-login__gallery">
+        <HotStoriesFlipbook full />
       </div>
 
-      <div className="auth-split__form-side">
+      <div className="auth-login__panel">
+        <div className="auth-login__intro">
+          <div className="auth-split__brand">
+            <img src="/logo.svg" alt="" />
+            StoryVerse
+          </div>
+          <h1 className="auth-split__title">
+            Đọc truyện hay,
+            <br />
+            nghe bằng giọng AI.
+          </h1>
+          <p className="auth-split__desc">
+            Hàng nghìn truyện, nghe không giới hạn với giọng đọc AI tự nhiên và cộng đồng độc giả sôi động.
+          </p>
+        </div>
+
+        <div className="auth-login__form-card">
         {/* noValidate: validation messages are our own, not the browser's default-language popups */}
         <form className="auth-form" onSubmit={handleLogin} noValidate>
           <h1>Đăng nhập</h1>
@@ -140,6 +148,7 @@ function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (u: any) => void }) {
             Chưa có tài khoản? <Link href="/register" className="link">Đăng ký ngay</Link>
           </p>
         </form>
+        </div>
       </div>
     </div>
   );

@@ -140,6 +140,46 @@ input, select, textarea { font-family: inherit; }
 .auth-split__desc { font-size: 14.5px; opacity: 0.88; max-width: 380px; line-height: 1.6; position: relative; z-index: 1; }
 .auth-split__form-side { flex: 1 1 58%; background: var(--surface); display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
 
+/* User-requested: bố cục RIÊNG cho màn hình Đăng nhập (page.tsx) — KHÔNG dùng
+   chung class với `.auth-split__panel`/`.auth-split__form-side` ở trên, vì
+   trang Đăng ký (register/page.tsx) vẫn đang dùng đúng các class đó cho bố
+   cục CŨ (trái = nền màu trang trí, phải = nền trắng) và không được đổi theo.
+   Ở đây: trái = animation lật bìa truyện full khung, phải = nền gradient +
+   tiêu đề giới thiệu + form trong 1 thẻ trắng nổi lên trên. */
+.auth-login { min-height: 100vh; display: flex; }
+.auth-login__gallery {
+  flex: 1 1 46%; position: relative; overflow: hidden; min-height: 100%;
+  background: radial-gradient(circle at 28% 22%, #2c1b42 0%, #160f24 55%, #0a0712 100%);
+  display: flex; align-items: center; justify-content: center;
+}
+.auth-login__panel {
+  flex: 1 1 54%; min-height: 100%; color: #fff; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 35%, #c026d3 68%, #4338ca 100%);
+  background-size: 260% 260%;
+  animation: authGradientShift 16s ease-in-out infinite;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 34px; padding: 48px 40px;
+}
+.auth-login__panel::before, .auth-login__panel::after {
+  content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,0.12);
+}
+.auth-login__panel::before { width: 260px; height: 260px; top: -60px; right: -60px; }
+.auth-login__panel::after { width: 200px; height: 200px; bottom: -70px; left: -40px; background: rgba(255,255,255,0.10); }
+.auth-login__intro { max-width: 420px; width: 100%; position: relative; z-index: 1; }
+.auth-login__intro .auth-split__brand, .auth-login__intro .auth-split__title, .auth-login__intro .auth-split__desc { margin-bottom: 0; }
+.auth-login__intro .auth-split__brand { margin-bottom: 14px; }
+.auth-login__intro .auth-split__title { margin-bottom: 10px; }
+.auth-login__form-card {
+  width: 100%; max-width: 420px; background: var(--surface); color: var(--text);
+  border-radius: 18px; padding: 34px 30px; box-shadow: 0 26px 60px rgba(0,0,0,0.32);
+  position: relative; z-index: 1;
+}
+@media (max-width: 860px) {
+  .auth-login { flex-direction: column; }
+  .auth-login__gallery { min-height: 260px; }
+  .auth-login__panel { padding: 36px 24px; }
+}
+
 @keyframes authGradientShift {
   0% { background-position: 0% 30%; }
   50% { background-position: 100% 70%; }
@@ -222,6 +262,27 @@ input, select, textarea { font-family: inherit; }
   background: rgba(0,0,0,0.22); padding: 6px 14px; border-radius: 999px; z-index: 1;
 }
 @media (max-width: 860px) { .hot-flipbook { display: none; } }
+
+/* User-requested: biến thể "full khung" — dùng khi flipbook là NỘI DUNG DUY
+   NHẤT của khung bên trái (trang Đăng nhập), thay vì 1 thẻ nhỏ nổi ở góc như
+   bản gốc. Ở ngữ cảnh này .hot-flipbook là con trực tiếp của
+   `.auth-login__gallery` (đã position:relative + canh giữa sẵn) nên không
+   cần absolute/inset nữa — bỏ luôn gáy sách trang trí, phóng to thẻ bìa
+   truyện cho gần lấp đầy khung, chữ cũng to hơn tương xứng. */
+.hot-flipbook--full {
+  position: relative; inset: auto; width: 100%; height: 100%;
+  justify-content: center; padding: 48px;
+}
+.hot-flipbook--full .hot-flipbook__spine { display: none; }
+.hot-flipbook--full .hot-flipbook__stage { perspective: 1600px; }
+.hot-flipbook--full .hot-flipbook__page { width: min(100%, 360px); height: min(74vh, 560px); border-radius: 18px; }
+.hot-flipbook--full .hot-flipbook__cover { height: 76%; font-size: 56px; }
+.hot-flipbook--full .hot-flipbook__info { padding: 16px 20px; gap: 6px; }
+.hot-flipbook--full .hot-flipbook__info strong { font-size: 17px; }
+.hot-flipbook--full .hot-flipbook__info span { font-size: 13.5px; }
+.hot-flipbook--full .hot-flipbook__caption { left: 50%; transform: translateX(-50%); bottom: 24px; }
+@media (max-width: 860px) { .hot-flipbook--full { display: flex; } }
+
 .auth-form { width: 100%; max-width: 380px; }
 .auth-form h1 { font-size: 24px; margin: 0 0 6px; }
 .auth-form p.subtitle { color: var(--text-muted); font-size: 14px; margin: 0 0 26px; }

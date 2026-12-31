@@ -23,7 +23,7 @@ interface HotStory {
 const FLIP_DURATION = 0.6; // giây mỗi nửa lượt lật (tổng 1 lượt lật ~1.2s)
 const HOLD_SECONDS = 2.8; // thời gian đứng yên giữa 2 lượt lật, để đọc được tên truyện
 
-export default function HotStoriesFlipbook() {
+export default function HotStoriesFlipbook({ full = false }: { full?: boolean }) {
   const [items, setItems] = useState<HotStory[] | null>(null);
   const [index, setIndex] = useState(0);
   const pageRef = useRef<HTMLDivElement | null>(null);
@@ -76,7 +76,7 @@ export default function HotStoriesFlipbook() {
   const story = items[index];
 
   return (
-    <div className="hot-flipbook" aria-hidden="true">
+    <div className={`hot-flipbook ${full ? "hot-flipbook--full" : ""}`} aria-hidden="true">
       <div className="hot-flipbook__spine" />
       <div className="hot-flipbook__stage">
         <div className="hot-flipbook__page" ref={pageRef}>
