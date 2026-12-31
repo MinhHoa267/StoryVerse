@@ -323,14 +323,20 @@ export default function AdminEditStoryPage() {
               </div>
               {fieldErrors[`chapter-title-${i}`] && <p className="field-error">{fieldErrors[`chapter-title-${i}`]}</p>}
 
-              <textarea
-                rows={6}
-                value={c.content}
-                onChange={(e) => updateChapter(c.key, { content: e.target.value })}
-                placeholder="Nội dung chương…"
-                aria-invalid={!!fieldErrors[`chapter-content-${i}`]}
-              />
-              {fieldErrors[`chapter-content-${i}`] && <p className="field-error">{fieldErrors[`chapter-content-${i}`]}</p>}
+              {/* User-requested: khung nội dung chương mặc định phải RỘNG BẰNG
+                  khung cha (cân đối 2 bên viền) như ô "Mô tả chi tiết", chứ
+                  không co hẹp lại — thiếu class "field" nên trước đó bị áp
+                  theo chiều rộng mặc định hẹp của thẻ <textarea>. */}
+              <div className="field">
+                <textarea
+                  rows={10}
+                  value={c.content}
+                  onChange={(e) => updateChapter(c.key, { content: e.target.value })}
+                  placeholder="Nội dung chương…"
+                  aria-invalid={!!fieldErrors[`chapter-content-${i}`]}
+                />
+                {fieldErrors[`chapter-content-${i}`] && <p className="field-error">{fieldErrors[`chapter-content-${i}`]}</p>}
+              </div>
             </div>
           ))}
 
